@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { IconButton, Tooltip } from '@material-ui/core';
+import { makeStyles } from '@material-ui/styles';
 import GetAppIcon from '@material-ui/icons/GetApp';
 import SendIcon from '@material-ui/icons/Send';
 import {
@@ -10,7 +11,15 @@ import { toDisplayTime } from '@openimis/fe-tasaf_common';
 
 import { exportAccountCheck, fetchAccountChecks, sendAccountCheck } from '../../actions';
 import { DEFAULT_PAGE_SIZE, MODULE_NAME, ROWS_PER_PAGE_OPTIONS } from '../../constants';
+import AccountCheckFilter from './AccountCheckFilter';
 import AccountCheckUploadDialog from './AccountCheckUploadDialog';
+
+const useStyles = makeStyles({
+  table: {
+    '&& table': { tableLayout: 'auto' },
+    '&& table td:last-child': { whiteSpace: 'nowrap' },
+  },
+});
 
 const CHANNEL_LABELS = { GEPG: 'GePG', TIPS: 'TIPS' };
 const ANSWERED = ['VERIFIED', 'REVIEW', 'NAME_MISMATCH', 'NOT_FOUND', 'DORMANT', 'PROVIDER_ERROR', 'NO_ANSWER'];
@@ -20,6 +29,7 @@ const parse = (value) => {
 };
 
 function AccountCheckPanel() {
+  const classes = useStyles();
   const dispatch = useDispatch();
   const modulesManager = useModulesManager();
   const { formatMessage, formatMessageWithValues } = useTranslations(MODULE_NAME, modulesManager);
@@ -106,10 +116,11 @@ function AccountCheckPanel() {
   ];
 
   return (
-    <>
+    <div className={classes.table}>
       <Searcher
         key={reload}
         module={MODULE_NAME}
+        FilterPane={AccountCheckFilter}
         fetch={fetch}
         items={jobs.items}
         itemsPageInfo={jobs.pageInfo}
@@ -133,7 +144,7 @@ function AccountCheckPanel() {
           onClose={(changed) => { setUploading(false); if (changed) setReload((k) => k + 1); }}
         />
       )}
-    </>
+    </div>
   );
 }
 
