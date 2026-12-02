@@ -9,7 +9,9 @@ import {
 } from '@openimis/fe-core';
 import { toDisplayTime } from '@openimis/fe-tasaf_common';
 
-import { exportAccountCheck, fetchAccountChecks, sendAccountCheck } from '../../actions';
+import {
+  exportAccountCheck, fetchAccountChecks, fetchAccountCheckSummary, sendAccountCheck,
+} from '../../actions';
 import { DEFAULT_PAGE_SIZE, MODULE_NAME, ROWS_PER_PAGE_OPTIONS } from '../../constants';
 import AccountCheckFilter from './AccountCheckFilter';
 import AccountCheckUploadDialog from './AccountCheckUploadDialog';
@@ -52,11 +54,15 @@ function AccountCheckPanel() {
     }
   }, [confirmed]);
 
-  const send = (job) => {
+  const send = async (job) => {
+    const response = await dispatch(fetchAccountCheckSummary(job.uuid));
+    const route = parse(response?.payload?.data?.accountCheckSummary).channel;
     setSending(job);
     dispatch(coreConfirm(
       formatMessage('accountCheck.confirm.title'),
-      formatMessageWithValues('accountCheck.confirm.message', { count: job.validCount, file: job.fileName }),
+      formatMessageWithValues('accountCheck.confirm.message', {
+        count: job.validCount, file: job.fileName, channel: CHANNEL_LABELS[route] || route || '-',
+      }),
     ));
   };
 

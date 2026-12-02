@@ -358,7 +358,7 @@
   "tasafPayment.accountCheck.send": "Send {count} to {channel}",
   "tasafPayment.accountCheck.sendRow": "Send for checking",
   "tasafPayment.accountCheck.confirm.title": "Send for checking?",
-  "tasafPayment.accountCheck.confirm.message": "Send the {count} valid rows of {file} through the account verification channel set under Integrations \u25b8 TIPS? This cannot be undone.",
+  "tasafPayment.accountCheck.confirm.message": "Send the {count} valid rows of {file} to {channel}? This cannot be undone.",
   "tasafPayment.accountCheck.uploadFailed": "The file could not be checked",
   "tasafPayment.accountCheck.sendFailed": "The check could not be sent to {channel}",
   "tasafPayment.accountCheck.mutation.send": "Bulk account check sent to {channel}",
