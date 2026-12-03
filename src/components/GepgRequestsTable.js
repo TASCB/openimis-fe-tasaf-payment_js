@@ -23,7 +23,7 @@ const mono = { fontFamily: 'monospace' };
 const caption = (text) => (text
   ? <Typography variant="caption" display="block" color="textSecondary">{text}</Typography> : null);
 
-function GepgRequestsTable({ requests, emptyClassName }) {
+function GepgRequestsTable({ requests, emptyClassName, paging }) {
   const intl = useIntl();
   const dispatch = useDispatch();
   const t = (id) => formatMessage(intl, MODULE_NAME, id);
@@ -72,7 +72,7 @@ function GepgRequestsTable({ requests, emptyClassName }) {
 
   return (
     <>
-      {requests.length === 0 ? (
+      {(paging ? paging.count : requests.length) === 0 ? (
         <Typography className={classes.empty}>{t('gepg.requests.none')}</Typography>
       ) : (
         <Table
@@ -155,6 +155,7 @@ function GepgRequestsTable({ requests, emptyClassName }) {
           ]}
           items={requests}
           itemIdentifier={(r) => r.acc_verif_id}
+          {...paging}
         />
       )}
       <Dialog open={!!releasing} onClose={() => setReleasing(null)} maxWidth="sm" fullWidth>

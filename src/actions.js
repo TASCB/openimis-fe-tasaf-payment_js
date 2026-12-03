@@ -383,12 +383,12 @@ export function saveGepgSettings(s, clientMutationLabel, reason = '') {
   return mutate('saveGepgSettings', args, ACTION_TYPE.SAVE_GEPG_SETTINGS, clientMutationLabel);
 }
 
-const requestArgs = (status, fsp, limit) => [
-  `limit: ${limit}`, status && `status: ${gqlText(status)}`, fsp && `fsp: ${gqlText(fsp)}`,
+const requestArgs = (status, fsp, limit, offset) => [
+  `offset: ${offset}`, `limit: ${limit}`, status && `status: ${gqlText(status)}`, fsp && `fsp: ${gqlText(fsp)}`,
 ].filter(Boolean).join(', ');
 
-export function fetchGepgRequests(status, fsp, limit = 100) {
-  return graphql(`query { gepgVerificationRequests(${requestArgs(status, fsp, limit)}) }`,
+export function fetchGepgRequests(status, fsp, limit = 20, offset = 0) {
+  return graphql(`query { gepgVerificationRequests(${requestArgs(status, fsp, limit, offset)}) }`,
     ACTION_TYPE.FETCH_GEPG_REQUESTS);
 }
 
@@ -435,8 +435,9 @@ export function saveTipsSettings(s, clientMutationLabel, reason = '') {
   return mutate('saveTipsSettings', args, ACTION_TYPE.SAVE_TIPS_SETTINGS, clientMutationLabel);
 }
 
-export function fetchTipsRequests(status, fsp, limit = 100) {
-  return graphql(`query { tipsLookupRequests(${requestArgs(status, fsp, limit)}) }`, ACTION_TYPE.FETCH_TIPS_REQUESTS);
+export function fetchTipsRequests(status, fsp, limit = 20, offset = 0) {
+  return graphql(`query { tipsLookupRequests(${requestArgs(status, fsp, limit, offset)}) }`,
+    ACTION_TYPE.FETCH_TIPS_REQUESTS);
 }
 
 export function fetchTipsItems(msgId, { offset = 0, limit = 100, search = '' } = {}) {
@@ -834,8 +835,9 @@ export function exportAccountCheck(uuid) {
   return graphql(`{ accountCheckExport(uuid: "${uuid}") }`, ACTION_TYPE.EXPORT_ACCOUNT_CHECK);
 }
 
-export function sendAccountCheck(jobUuid, clientMutationLabel) {
-  const mutation = formatMutation('sendAccountCheck', `jobUuid: "${jobUuid}"`, clientMutationLabel);
+export function sendAccountCheck(jobUuid, clientMutationLabel, again = false) {
+  const mutation = formatMutation(again ? 'resendAccountCheck' : 'sendAccountCheck', `jobUuid: "${jobUuid}"`,
+    clientMutationLabel);
   return async (dispatch) => {
     const sent = await dispatch(graphql(mutation.payload, ACTION_TYPE.SEND_ACCOUNT_CHECK));
     if (!sent || sent.error) return { status: null, error: sent?.payload?.message || 'error' };

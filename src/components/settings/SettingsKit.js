@@ -42,7 +42,6 @@ export const useSettingsStyles = makeStyles((theme) => ({
   footer: {
     padding: theme.spacing(2), display: 'flex', alignItems: 'center', gap: theme.spacing(2), flexWrap: 'wrap',
   },
-  footerNote: { color: theme.palette.text.secondary, fontSize: '0.85rem' },
   changes: { overflowX: 'auto' },
   diff: { fontSize: '0.8rem', whiteSpace: 'nowrap' },
   before: { color: theme.palette.grey[600], textDecoration: 'line-through', marginRight: theme.spacing(0.5) },

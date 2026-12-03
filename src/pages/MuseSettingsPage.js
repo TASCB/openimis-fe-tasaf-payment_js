@@ -284,7 +284,6 @@ function MuseSettingsPage() {
           >
             {t('museSettings.save')}
           </Button>
-          <Typography className={classes.footerNote}>{t('museSettings.saveNote')}</Typography>
         </Paper>
       )}
 

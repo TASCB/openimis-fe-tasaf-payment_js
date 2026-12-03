@@ -18,7 +18,7 @@ const mono = { fontFamily: 'monospace' };
 const caption = (text) => (text
   ? <Typography variant="caption" display="block" color="textSecondary">{text}</Typography> : null);
 
-function TipsRequestsTable({ requests, emptyClassName }) {
+function TipsRequestsTable({ requests, emptyClassName, paging }) {
   const intl = useIntl();
   const dispatch = useDispatch();
   const t = (id) => formatMessage(intl, MODULE_NAME, id);
@@ -55,7 +55,7 @@ function TipsRequestsTable({ requests, emptyClassName }) {
 
   return (
     <>
-      {requests.length === 0 ? (
+      {(paging ? paging.count : requests.length) === 0 ? (
         <Typography className={emptyClassName}>{t('tips.requests.none')}</Typography>
       ) : (
         <Table
@@ -125,6 +125,7 @@ function TipsRequestsTable({ requests, emptyClassName }) {
           ]}
           items={requests}
           itemIdentifier={(r) => r.msg_id}
+          {...paging}
         />
       )}
       <Dialog open={!!releasing} onClose={() => setReleasing(null)} maxWidth="sm" fullWidth>

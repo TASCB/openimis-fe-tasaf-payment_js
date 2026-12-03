@@ -209,10 +209,12 @@ const STORE_STATE = {
   gepgReadiness: null,
   gepgChanges: [],
   gepgRequests: [],
+  gepgRequestsTotal: 0,
   tipsSettings: null,
   tipsReadiness: null,
   tipsChanges: [],
   tipsRequests: [],
+  tipsRequestsTotal: 0,
   fetchingGepgRequests: false,
   gepgItems: { total: 0, rows: [] },
   fetchingGepgItems: false,
@@ -468,10 +470,12 @@ function reducer(state = STORE_STATE, action) {
       return { ...state, gepgChanges: parseJson(action.payload.data?.museChangeRequests) || [] };
     case REQUEST(ACTION_TYPE.FETCH_GEPG_REQUESTS):
       return { ...state, fetchingGepgRequests: true };
-    case SUCCESS(ACTION_TYPE.FETCH_GEPG_REQUESTS):
+    case SUCCESS(ACTION_TYPE.FETCH_GEPG_REQUESTS): {
+      const page = parseJson(action.payload.data?.gepgVerificationRequests) || {};
       return {
-        ...state, fetchingGepgRequests: false, gepgRequests: parseJson(action.payload.data?.gepgVerificationRequests) || [],
+        ...state, fetchingGepgRequests: false, gepgRequests: page.rows || [], gepgRequestsTotal: page.total || 0,
       };
+    }
     case ERROR(ACTION_TYPE.FETCH_GEPG_REQUESTS):
       return { ...state, fetchingGepgRequests: false };
     case REQUEST(ACTION_TYPE.FETCH_GEPG_ITEMS):
@@ -490,10 +494,12 @@ function reducer(state = STORE_STATE, action) {
       return { ...state, tipsChanges: parseJson(action.payload.data?.museChangeRequests) || [] };
     case REQUEST(ACTION_TYPE.FETCH_TIPS_REQUESTS):
       return { ...state, fetchingTipsRequests: true };
-    case SUCCESS(ACTION_TYPE.FETCH_TIPS_REQUESTS):
+    case SUCCESS(ACTION_TYPE.FETCH_TIPS_REQUESTS): {
+      const page = parseJson(action.payload.data?.tipsLookupRequests) || {};
       return {
-        ...state, fetchingTipsRequests: false, tipsRequests: parseJson(action.payload.data?.tipsLookupRequests) || [],
+        ...state, fetchingTipsRequests: false, tipsRequests: page.rows || [], tipsRequestsTotal: page.total || 0,
       };
+    }
     case ERROR(ACTION_TYPE.FETCH_TIPS_REQUESTS):
       return { ...state, fetchingTipsRequests: false };
     case REQUEST(ACTION_TYPE.FETCH_TIPS_ITEMS):

@@ -21,6 +21,7 @@ import {
   ChangeRequests, Notice, Section, useSettingsStyles,
 } from '../components/settings/SettingsKit';
 import TipsRequestsTable from '../components/TipsRequestsTable';
+import { useRequestPaging } from '../components/requestPaging';
 
 const ROUTES = ['GEPG', 'TIPS'];
 const SUMMARY_TYPES = ['BANK', 'MSISDN', 'WALLET', 'ALIAS'];
@@ -58,13 +59,19 @@ function TipsSettingsPage() {
   });
   const submitting = state?.submittingMutation;
   const prevSubmitting = useRef();
+  const paging = useRequestPaging();
 
-  const reload = () => {
+  const loadRequests = () => dispatch(fetchTipsRequests(null, null, paging.pageSize, paging.offset));
+  const loadSettings = () => {
     dispatch(fetchTipsSettings());
     dispatch(fetchTipsChanges());
-    dispatch(fetchTipsRequests());
   };
-  useEffect(reload, []);
+  const reload = () => {
+    loadSettings();
+    loadRequests();
+  };
+  useEffect(loadSettings, []);
+  useEffect(() => { loadRequests(); }, [paging.page, paging.pageSize]);
   useEffect(() => {
     if (prevSubmitting.current && !submitting) {
       dispatch(journalize(state?.mutation));
@@ -270,7 +277,6 @@ function TipsSettingsPage() {
           >
             {t('museSettings.save')}
           </Button>
-          <Typography className={classes.footerNote}>{t('gepg.saveNote')}</Typography>
         </Paper>
       )}
 
@@ -292,14 +298,18 @@ function TipsSettingsPage() {
         action={(
           <IconButton
             size="small"
-            onClick={(e) => { e.stopPropagation(); dispatch(fetchTipsRequests()); }}
+            onClick={(e) => { e.stopPropagation(); loadRequests(); }}
             title={t('gepg.requests.refresh')}
           >
             <RefreshIcon fontSize="small" />
           </IconButton>
         )}
       >
-        <TipsRequestsTable requests={requests} emptyClassName={classes.empty} />
+        <TipsRequestsTable
+          requests={requests}
+          emptyClassName={classes.empty}
+          paging={paging.table(state?.tipsRequestsTotal || 0)}
+        />
       </Section>
     </div>
   );

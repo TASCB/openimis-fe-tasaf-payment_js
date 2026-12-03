@@ -19,6 +19,7 @@ import {
   ChangeRequests, Notice, Section, useSettingsStyles,
 } from '../components/settings/SettingsKit';
 import GepgRequestsTable from '../components/GepgRequestsTable';
+import { useRequestPaging } from '../components/requestPaging';
 
 const EMPTY = { spCode: '', spSysId: '', serviceCode: '' };
 
@@ -37,13 +38,19 @@ function GepgSettingsPage() {
   const [open, setOpen] = useState({ provider: true, connection: true, changes: true, requests: true });
   const submitting = state?.submittingMutation;
   const prevSubmitting = useRef();
+  const paging = useRequestPaging();
 
-  const reload = () => {
+  const loadRequests = () => dispatch(fetchGepgRequests(null, null, paging.pageSize, paging.offset));
+  const loadSettings = () => {
     dispatch(fetchGepgSettings());
     dispatch(fetchGepgChanges());
-    dispatch(fetchGepgRequests());
   };
-  useEffect(reload, []);
+  const reload = () => {
+    loadSettings();
+    loadRequests();
+  };
+  useEffect(loadSettings, []);
+  useEffect(() => { loadRequests(); }, [paging.page, paging.pageSize]);
   useEffect(() => {
     if (prevSubmitting.current && !submitting) {
       dispatch(journalize(state?.mutation));
@@ -170,7 +177,6 @@ function GepgSettingsPage() {
           >
             {t('museSettings.save')}
           </Button>
-          <Typography className={classes.footerNote}>{t('gepg.saveNote')}</Typography>
         </Paper>
       )}
 
@@ -192,14 +198,18 @@ function GepgSettingsPage() {
         action={(
           <IconButton
             size="small"
-            onClick={(e) => { e.stopPropagation(); dispatch(fetchGepgRequests()); }}
+            onClick={(e) => { e.stopPropagation(); loadRequests(); }}
             title={t('gepg.requests.refresh')}
           >
             <RefreshIcon fontSize="small" />
           </IconButton>
         )}
       >
-        <GepgRequestsTable requests={requests} emptyClassName={classes.empty} />
+        <GepgRequestsTable
+          requests={requests}
+          emptyClassName={classes.empty}
+          paging={paging.table(state?.gepgRequestsTotal || 0)}
+        />
       </Section>
 
     </div>

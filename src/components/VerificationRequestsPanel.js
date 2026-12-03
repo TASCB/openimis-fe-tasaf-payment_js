@@ -13,13 +13,13 @@ import { fetchGepgRequests, fetchTipsRequests } from '../actions';
 import { MODULE_NAME } from '../constants';
 import GepgRequestsTable from './GepgRequestsTable';
 import TipsRequestsTable from './TipsRequestsTable';
+import { useRequestPaging } from './requestPaging';
 
 const CHANNELS = ['TIPS', 'GEPG'];
 const STATUSES = {
   GEPG: ['SENDING', 'SENT', 'ACCEPTED', 'ANSWERED', 'REJECTED', 'REFUSED', 'FAILED', 'EXPIRED'],
   TIPS: ['SENDING', 'SENT', 'ACCEPTED', 'ANSWERED', 'REFUSED', 'FAILED', 'EXPIRED'],
 };
-const LIMIT = 200;
 
 const useStyles = makeStyles((theme) => ({
   paper: theme.paper.paper,
@@ -44,15 +44,25 @@ function VerificationRequestsPanel({ channel: initialChannel }) {
   const [fspQuery, setFspQuery] = useState('');
   const submitting = state?.submittingMutation;
   const wasSubmitting = useRef(submitting);
+  const paging = useRequestPaging();
 
-  useEffect(() => { if (CHANNELS.includes(initialChannel)) setChannel(initialChannel); }, [initialChannel]);
   useEffect(() => {
-    const timer = setTimeout(() => setFspQuery(fsp.trim().toUpperCase()), 400);
+    if (CHANNELS.includes(initialChannel)) {
+      setChannel(initialChannel);
+      paging.reset();
+    }
+  }, [initialChannel]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      paging.reset();
+      setFspQuery(fsp.trim().toUpperCase());
+    }, 400);
     return () => clearTimeout(timer);
   }, [fsp]);
-  const load = () => dispatch(channel === 'TIPS'
-    ? fetchTipsRequests(status, fspQuery, LIMIT) : fetchGepgRequests(status, fspQuery, LIMIT));
-  useEffect(() => { load(); }, [channel, status, fspQuery]);
+  const load = () => dispatch((channel === 'TIPS' ? fetchTipsRequests : fetchGepgRequests)(
+    status, fspQuery, paging.pageSize, paging.offset,
+  ));
+  useEffect(() => { load(); }, [channel, status, fspQuery, paging.page, paging.pageSize]);
   useEffect(() => {
     if (wasSubmitting.current && !submitting) load();
     wasSubmitting.current = submitting;
@@ -60,6 +70,7 @@ function VerificationRequestsPanel({ channel: initialChannel }) {
 
   const tips = channel === 'TIPS';
   const requests = (tips ? state?.tipsRequests : state?.gepgRequests) || [];
+  const total = (tips ? state?.tipsRequestsTotal : state?.gepgRequestsTotal) || 0;
   const fetching = tips ? state?.fetchingTipsRequests : state?.fetchingGepgRequests;
   const label = (c) => formatMessage(`verificationRequests.channel.${c}`);
 
@@ -67,7 +78,7 @@ function VerificationRequestsPanel({ channel: initialChannel }) {
     <Paper className={classes.paper}>
       <div className={classes.header}>
         <Typography variant="h6">
-          {formatMessageWithValues('verificationRequests.title', { count: requests.length, channel: label(channel) })}
+          {formatMessageWithValues('verificationRequests.title', { count: total, channel: label(channel) })}
         </Typography>
         <Button color="primary" startIcon={fetching ? <CircularProgress size={14} /> : <RefreshIcon />} onClick={load}>
           {formatMessage('verificationRequests.refresh')}
@@ -81,7 +92,7 @@ function VerificationRequestsPanel({ channel: initialChannel }) {
             label="verificationRequests.filter.channel"
             options={CHANNELS.map((c) => ({ value: c, label: label(c) }))}
             value={channel}
-            onChange={(v) => { setChannel(v || 'TIPS'); setStatus(null); }}
+            onChange={(v) => { setChannel(v || 'TIPS'); setStatus(null); paging.reset(); }}
           />
         </Grid>
         <Grid item xs={12} sm={4} md={3} className={classes.item}>
@@ -93,7 +104,7 @@ function VerificationRequestsPanel({ channel: initialChannel }) {
                 value: s, label: formatMessage(`${tips ? 'tips' : 'gepg'}.status.${s}`),
               }))]}
             value={status}
-            onChange={setStatus}
+            onChange={(v) => { setStatus(v); paging.reset(); }}
           />
         </Grid>
         <Grid item xs={12} sm={4} md={3} className={classes.item}>
@@ -102,8 +113,8 @@ function VerificationRequestsPanel({ channel: initialChannel }) {
       </Grid>
       <Divider />
       {tips
-        ? <TipsRequestsTable requests={requests} emptyClassName={classes.empty} />
-        : <GepgRequestsTable requests={requests} emptyClassName={classes.empty} />}
+        ? <TipsRequestsTable requests={requests} emptyClassName={classes.empty} paging={paging.table(total)} />
+        : <GepgRequestsTable requests={requests} emptyClassName={classes.empty} paging={paging.table(total)} />}
     </Paper>
   );
 }

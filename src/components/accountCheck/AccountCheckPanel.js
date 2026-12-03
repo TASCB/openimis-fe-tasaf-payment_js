@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { IconButton, Tooltip } from '@material-ui/core';
 import { makeStyles } from '@material-ui/styles';
 import GetAppIcon from '@material-ui/icons/GetApp';
+import ReplayIcon from '@material-ui/icons/Replay';
 import SendIcon from '@material-ui/icons/Send';
 import {
   clearConfirm, coreConfirm, downloadExport, formatDateTimeFromISO, Searcher, useModulesManager, useTranslations,
@@ -24,6 +25,7 @@ const useStyles = makeStyles({
 });
 
 const CHANNEL_LABELS = { GEPG: 'GePG', TIPS: 'TIPS' };
+const FINISHED = ['DONE', 'CANCELLED'];
 const ANSWERED = ['VERIFIED', 'REVIEW', 'NAME_MISMATCH', 'NOT_FOUND', 'DORMANT', 'PROVIDER_ERROR', 'NO_ANSWER'];
 
 const parse = (value) => {
@@ -45,23 +47,27 @@ function AccountCheckPanel() {
 
   useEffect(() => {
     if (!sending || confirmed === null) return;
-    const job = sending;
+    const { job, again } = sending;
     setSending(null);
     dispatch(clearConfirm(null));
     if (confirmed) {
-      dispatch(sendAccountCheck(job.uuid, formatMessage('accountCheck.mutation.sendQueued')))
+      const label = formatMessage(`accountCheck.mutation.${again ? 'again' : 'sendQueued'}`);
+      dispatch(sendAccountCheck(job.uuid, label, again))
         .then(() => setReload((k) => k + 1));
     }
   }, [confirmed]);
 
-  const send = async (job) => {
+  const send = async (job, again = false) => {
     const response = await dispatch(fetchAccountCheckSummary(job.uuid));
-    const route = parse(response?.payload?.data?.accountCheckSummary).channel;
-    setSending(job);
+    const summary = parse(response?.payload?.data?.accountCheckSummary);
+    const route = again ? summary.route : summary.channel;
+    setSending({ job, again });
     dispatch(coreConfirm(
-      formatMessage('accountCheck.confirm.title'),
-      formatMessageWithValues('accountCheck.confirm.message', {
-        count: job.validCount, file: job.fileName, channel: CHANNEL_LABELS[route] || route || '-',
+      formatMessage(again ? 'accountCheck.confirm.againTitle' : 'accountCheck.confirm.title'),
+      formatMessageWithValues(again ? 'accountCheck.confirm.againMessage' : 'accountCheck.confirm.message', {
+        count: again ? job.rowCount : job.validCount,
+        file: job.fileName,
+        channel: CHANNEL_LABELS[route] || route || '-',
       }),
     ));
   };
@@ -112,6 +118,11 @@ function AccountCheckPanel() {
         {job.status === 'VALIDATED' && job.validCount > 0 && (
           <Tooltip title={formatMessage('accountCheck.sendRow')}>
             <IconButton size="small" onClick={() => send(job)}><SendIcon fontSize="small" /></IconButton>
+          </Tooltip>
+        )}
+        {FINISHED.includes(job.status) && job.rowCount > 0 && (
+          <Tooltip title={formatMessage('accountCheck.sendAgain')}>
+            <IconButton size="small" onClick={() => send(job, true)}><ReplayIcon fontSize="small" /></IconButton>
           </Tooltip>
         )}
         <Tooltip title={formatMessage('accountCheck.download')}>
