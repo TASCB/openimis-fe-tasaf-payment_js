@@ -1223,5 +1223,15 @@
   "tasafPayment.breakdown.benefits": "Benefits",
   "tasafPayment.breakdown.charges": "Withdrawal charges",
   "tasafPayment.breakdown.unexplained": "Unexplained difference",
-  "tasafPayment.breakdown.batch": "Batch total sent to MUSE ({reference})"
+  "tasafPayment.breakdown.batch": "Batch total sent to MUSE ({reference})",
+  "tasaf_payment.gql_account_check_perms": "TASAF Payment | Run Bulk Account Check",
+  "tasaf_payment.gql_pre_audit_search_perms": "TASAF Payment | View Pre-audit",
+  "tasaf_payment.gql_unapplied_decide_perms": "TASAF Payment | Decide Unapplied Payments",
+  "tasaf_payment.gql_unapplied_manage_perms": "TASAF Payment | Manage Unapplied Payments",
+  "tasaf_payment.gql_reports_perms": "TASAF Payment | View Payment Reports",
+  "tasaf_payment.gql_withdrawal_charge_search_perms": "TASAF Payment | View Withdrawal Charges",
+  "tasaf_payment.gql_withdrawal_charge_manage_perms": "TASAF Payment | Manage Withdrawal Charges",
+  "tasaf_payment.gql_muse_settings_search_perms": "TASAF Payment | View MUSE Settings",
+  "tasaf_payment.gql_muse_settings_propose_perms": "TASAF Payment | Propose MUSE Settings Change",
+  "tasaf_payment.gql_muse_settings_approve_perms": "TASAF Payment | Approve MUSE Settings Change"
 }
