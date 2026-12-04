@@ -16,6 +16,7 @@ const PAYMENT_LABELS = {
   disability_amount: 'Malipo ya Ulemavu',
   primary_amount: 'Malipo ya Watoto Shule ya Msingi',
   secondary_amount: 'Malipo ya Sekondari',
+  uncollected_amount: 'Malipo ya Dirisha Lililopita Yasiyochukuliwa',
   withdrawal_charge: 'Gharama za Kutoa Fedha',
   other: 'Marekebisho Mengine',
 };

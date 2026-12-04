@@ -104,6 +104,19 @@ function EpaymentBeneficiaryPage({
       key: 'entitlement', label: formatMessage('beneficiary.entitlement'), amount: money(breakdown.capped_total),
       total: true,
     },
+    ...(Number(breakdown.uncollected_amount) > 0 ? [
+      {
+        key: 'uncollected',
+        label: formatMessageWithValues('beneficiary.uncollected', {
+          cycle: (breakdown.uncollected_from || []).map((row) => row.cycle).filter(Boolean).join(', ') || '-',
+        }),
+        amount: money(breakdown.uncollected_amount),
+      },
+      {
+        key: 'benefitTotal', label: formatMessage('beneficiary.benefitTotal'), amount: money(breakdown.benefit_total),
+        total: true,
+      },
+    ] : []),
   ] : [];
 
   return (

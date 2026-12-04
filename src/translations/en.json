@@ -551,6 +551,8 @@
   "tasafPayment.beneficiary.component.secondary": "Secondary school grant",
   "tasafPayment.beneficiary.rawTotal": "Total before cap",
   "tasafPayment.beneficiary.cap": "Household cap applied ({cap})",
+  "tasafPayment.beneficiary.uncollected": "Uncollected previous window ({cycle})",
+  "tasafPayment.beneficiary.benefitTotal": "Total payment",
   "tasafPayment.beneficiary.entitlement": "Entitlement paid",
   "tasafPayment.beneficiary.history.title": "Payment history ({totalCount})",
   "tasafPayment.beneficiary.reason": "Reason",
