@@ -25,6 +25,7 @@ import PaymentDashboardPage from './pages/PaymentDashboardPage';
 import TasafPaymentsPage from './pages/TasafPaymentsPage';
 import EpaymentSummaryPage from './pages/EpaymentSummaryPage';
 import PaymentGenerationStepper from './components/generation/PaymentGenerationStepper';
+import { DisbursementSummaryCard, DisbursementTables } from './components/generation/DisbursementReviewPanel';
 import PaylistItemsActions, { PAYLIST_ITEMS_ACTIONS_KEY } from './components/PaylistItemsActions';
 import {
   DashboardTabLabel, VerificationTabLabel, PreAuditTabLabel,
@@ -113,6 +114,8 @@ const DEFAULT_CONFIG = {
     { path: ROUTE_DASHBOARD,        component: PaymentDashboardPage },
   ],
   [PAYLIST_ITEMS_ACTIONS_KEY]: [PaylistItemsActions],
+  'approval.RequestSummary': [DisbursementSummaryCard],
+  'approval.RequestDetail': [DisbursementTables],
   'invoice.MainMenu': [
     {
       text: <FormattedMessage module="tasafPayment" id="reportTab.payment" />,

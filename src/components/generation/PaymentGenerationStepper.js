@@ -6,14 +6,13 @@ import { bindActionCreators } from 'redux';
 
 import {
   Box, Grid, Button, Typography, Divider, LinearProgress,
-  Stepper, Step, StepButton, Table, TableBody, TableCell, TableHead, TableRow,
+  Stepper, Step, StepButton,
 } from '@material-ui/core';
 import { makeStyles } from '@material-ui/styles';
 import { alpha } from '@material-ui/core/styles/colorManipulator';
 import PlaylistAddIcon from '@material-ui/icons/PlaylistAdd';
 
 import {
-  decodeId,
   Block,
   SelectInput,
   ProgressOrError,
@@ -24,12 +23,11 @@ import {
 
 import {
   MODULE_NAME,
-  BATCH_TYPE_LIST,
-  DESTINATION,
-  DESTINATION_LIST,
-  PAYROLL_STATUS_APPROVED,
+  BATCH_TYPE_ALL,
 } from '../../constants';
-import { fetchPayrolls, generatePaylist, fetchGenerationPreview } from '../../actions';
+import { fetchPayrollsToGenerate, generatePaylist, fetchGenerationPreview } from '../../actions';
+import GenerationChannelTable from './GenerationChannelTable';
+import ReturnedDisbursements from './ReturnedDisbursements';
 
 const useStyles = makeStyles((theme) => ({
   root: { padding: theme.spacing(2) },
@@ -58,7 +56,6 @@ const useStyles = makeStyles((theme) => ({
     padding: theme.spacing(1.25, 2), borderRadius: 10, marginBottom: theme.spacing(1), fontSize: '0.875rem',
     color: theme.palette.warning.dark, backgroundColor: alpha(theme.palette.warning.main, 0.1),
   },
-  fspTable: { maxWidth: 520 },
   reasonRow: { display: 'flex', justifyContent: 'space-between', maxWidth: 520, padding: theme.spacing(0.5, 0) },
   reasonHint: { color: theme.palette.text.secondary, fontSize: '0.8rem' },
   infoLine: { color: theme.palette.grey[600], fontSize: '0.8125rem', marginTop: theme.spacing(2) },
@@ -70,10 +67,7 @@ const INFO_REASONS = ['OTHER_FSP', 'OTHER_CHANNEL', 'ALREADY_ON_PAYLIST', 'UNAPP
 const money = (v) => `TZS ${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
 function PaymentGenerationStepper({
-  payrolls,
-  fetchingPayrolls,
-  errorPayrolls,
-  fetchPayrolls,
+  fetchPayrollsToGenerate,
   generatePaylist,
   fetchGenerationPreview,
   generationPreview,
@@ -90,88 +84,83 @@ function PaymentGenerationStepper({
 
   const [activeStep, setActiveStep] = useState(0);
   const [payrollUuid, setPayrollUuid] = useState(null);
-  const [batchType, setBatchType] = useState(null);
-  const [destination, setDestination] = useState(DESTINATION.MUSE);
-  const [fspCode, setFspCode] = useState(null);
-  const [fspCodes, setFspCodes] = useState([]);
-  const [perFsp, setPerFsp] = useState(true);
+  const [payrolls, setPayrolls] = useState(null);
+  const [payrollsError, setPayrollsError] = useState(null);
 
-  useEffect(() => { fetchPayrolls([`status: ${PAYROLL_STATUS_APPROVED}`]); }, []);
+  const loadPayrolls = () => {
+    setPayrolls(null);
+    setPayrollsError(null);
+    fetchPayrollsToGenerate().then((r) => {
+      const raw = r?.payload?.data?.payrollsToGenerate;
+      if (r?.error || raw === undefined || raw === null) {
+        setPayrollsError(formatMessage('generation.payroll.loadFailed'));
+        setPayrolls([]);
+        return;
+      }
+      try {
+        setPayrolls((typeof raw === 'string' ? JSON.parse(raw) : raw) || []);
+      } catch (e) {
+        setPayrollsError(formatMessage('generation.payroll.loadFailed'));
+        setPayrolls([]);
+      }
+    });
+  };
+  useEffect(loadPayrolls, []);
 
   useEffect(() => {
     if (prevSubmittingRef.current && !submittingMutation) {
       journalize(mutation);
       setActiveStep(0);
       setPayrollUuid(null);
-      setBatchType(null);
-      setDestination(DESTINATION.MUSE);
-      setFspCode(null);
-      setPerFsp(true);
+      loadPayrolls();
     }
   }, [submittingMutation]);
   useEffect(() => { prevSubmittingRef.current = submittingMutation; });
 
-  const selectedPayroll = payrolls.find((p) => p.uuid === payrollUuid) || null;
+  const selectedPayroll = (payrolls || []).find((p) => p.id === payrollUuid) || null;
 
   const steps = [
     formatMessage('generation.step.payroll'),
-    formatMessage('generation.step.scope'),
     formatMessage('generation.step.review'),
     formatMessage('generation.step.generate'),
   ];
 
   useEffect(() => {
-    if (activeStep === 1 && payrollUuid && batchType) fetchGenerationPreview(payrollUuid, batchType, destination);
-    if (activeStep === 2 && payrollUuid && batchType) {
-      fetchGenerationPreview(payrollUuid, batchType, destination, fspCode);
-    }
-  }, [activeStep, batchType, destination]);
-
-  useEffect(() => {
-    if (activeStep === 1) setFspCodes(generationPreview?.fsp_codes || []);
-  }, [generationPreview]);
-
-  const changeBatchType = (value) => {
-    setBatchType(value);
-    setFspCode(null);
-    setFspCodes([]);
-  };
+    if (activeStep === 1 && payrollUuid) fetchGenerationPreview(payrollUuid, BATCH_TYPE_ALL);
+  }, [activeStep]);
 
   const canLeaveStep = (step) => {
     if (step === 0) return !!payrollUuid;
-    if (step === 1) return !!batchType && !!destination;
-    if (step === 2) return !fetchingGenerationPreview && !!generationPreview?.success && generationPreview.included > 0;
+    if (step === 1) return !fetchingGenerationPreview && !!generationPreview?.success && generationPreview.included > 0;
     return true;
   };
 
 
   const handleGenerate = () => {
-    const paymentCycleUuid = selectedPayroll?.paymentCycle?.id
-      ? decodeId(selectedPayroll.paymentCycle.id)
-      : null;
+    const paymentCycleUuid = selectedPayroll?.payment_cycle_id || null;
     generatePaylist(
       payrollUuid,
-      batchType,
+      BATCH_TYPE_ALL,
       paymentCycleUuid,
-      destination,
+      null,
       formatMessage('mutation.generatePaylistLabel'),
-      fspCode,
-      perFsp,
     );
   };
 
+  const payrollName = (p) => (p.payment_cycle_code ? `${p.name} — ${p.payment_cycle_code}` : p.name);
+  const ready = (payrolls || []).filter((p) => p.ready > 0);
+  const waiting = (payrolls || []).filter((p) => !p.ready);
   const payrollOptions = [
     { value: null, label: formatMessage('generation.payroll.placeholder') },
-    ...payrolls.map((p) => ({
-      value: p.uuid,
-      label: p.paymentCycle?.code ? `${p.name} — ${p.paymentCycle.code}` : p.name,
+    ...ready.map((p) => ({
+      value: p.id,
+      label: formatMessageWithValues('generation.payroll.option', {
+        name: payrollName(p), count: p.payees_left, ready: p.ready,
+      }),
     })),
   ];
 
-  const fspCount = (generationPreview?.per_fsp || []).length;
-  const groupingLabel = perFsp
-    ? formatMessageWithValues('generation.grouping.perFsp.count', { count: fspCount })
-    : formatMessage('generation.grouping.mixed');
+  const channels = (generationPreview?.channels || []).filter((c) => c.included > 0);
 
   const reviewRow = (labelKey, value) => (
     <Grid container className={classes.reviewRow}>
@@ -195,8 +184,11 @@ function PaymentGenerationStepper({
       <div className={classes.stepContent}>
         {activeStep === 0 && (
           <Block title={formatMessage('generation.step.payroll')} titleVariant="h6">
-            <ProgressOrError progress={fetchingPayrolls} error={errorPayrolls} />
-            {!fetchingPayrolls && (
+            <ProgressOrError progress={payrolls === null} error={payrollsError} />
+            {payrolls !== null && !payrollsError && !ready.length && (
+              <Typography variant="body2" color="textSecondary">{formatMessage('generation.payroll.none')}</Typography>
+            )}
+            {!!ready.length && (
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={8}>
                   <SelectInput
@@ -210,79 +202,20 @@ function PaymentGenerationStepper({
                 </Grid>
               </Grid>
             )}
+            {!!waiting.length && (
+              <Typography className={classes.infoLine}>
+                {formatMessageWithValues('generation.payroll.waiting', {
+                  payrolls: waiting.map((p) => `${payrollName(p)} (${p.payees_left})`).join(', '),
+                })}
+              </Typography>
+            )}
           </Block>
         )}
 
         {activeStep === 1 && (
-          <Block title={formatMessage('generation.step.scope')} titleVariant="h6">
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6}>
-                <SelectInput
-                  module={MODULE_NAME}
-                  label="batchGeneration.batchType"
-                  required
-                  options={[
-                    { value: null, label: formatMessage('tooltip.any') },
-                    ...BATCH_TYPE_LIST.map((t) => ({ value: t, label: formatMessage(`paylist.batchType.${t}`) })),
-                  ]}
-                  value={batchType}
-                  onChange={changeBatchType}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <SelectInput
-                  module={MODULE_NAME}
-                  label="batchGeneration.destination"
-                  required
-                  options={DESTINATION_LIST.map((d) => ({
-                    value: d,
-                    label: formatMessage(`paylist.destination.${d}`),
-                  }))}
-                  value={destination}
-                  onChange={setDestination}
-                />
-              </Grid>
-              {!!batchType && (
-                <Grid item xs={12} sm={6}>
-                  <SelectInput
-                    module={MODULE_NAME}
-                    label="generation.fsp"
-                    options={[
-                      { value: null, label: formatMessage('generation.fsp.all') },
-                      ...fspCodes.map((c) => ({ value: c, label: c })),
-                    ]}
-                    value={fspCode}
-                    onChange={setFspCode}
-                    disabled={fetchingGenerationPreview}
-                  />
-                </Grid>
-              )}
-              {!!batchType && !fspCode && (
-                <Grid item xs={12} sm={6}>
-                  <SelectInput
-                    module={MODULE_NAME}
-                    label="generation.grouping"
-                    options={[
-                      { value: 'PER_FSP', label: formatMessage('generation.grouping.perFsp') },
-                      { value: 'MIXED', label: formatMessage('generation.grouping.mixed') },
-                    ]}
-                    value={perFsp ? 'PER_FSP' : 'MIXED'}
-                    onChange={(v) => setPerFsp(v !== 'MIXED')}
-                  />
-                </Grid>
-              )}
-            </Grid>
-          </Block>
-        )}
-
-        {activeStep === 2 && (
           <Block title={formatMessage('generation.step.review')} titleVariant="h6">
             {reviewRow('generation.payroll', selectedPayroll?.name)}
-            {reviewRow('generation.review.cycle', selectedPayroll?.paymentCycle?.code)}
-            {reviewRow('batchGeneration.batchType', batchType ? formatMessage(`paylist.batchType.${batchType}`) : null)}
-            {reviewRow('batchGeneration.destination', destination ? formatMessage(`paylist.destination.${destination}`) : null)}
-            {reviewRow('generation.fsp', fspCode || formatMessage('generation.fsp.all'))}
-            {!fspCode && reviewRow('generation.grouping', groupingLabel)}
+            {reviewRow('generation.review.cycle', selectedPayroll?.payment_cycle_code)}
             <Divider className={classes.divider} />
             {fetchingGenerationPreview && <LinearProgress />}
             {!!errorGenerationPreview && (
@@ -318,29 +251,7 @@ function PaymentGenerationStepper({
                   </>
                 )}
 
-                {(generationPreview.per_fsp || []).length > 0 && (
-                  <>
-                    <Typography variant="body2" className={classes.sectionTitle}>{formatMessage('generation.preview.perFsp')}</Typography>
-                    <Table size="small" className={classes.fspTable}>
-                      <TableHead>
-                        <TableRow>
-                          <TableCell>{formatMessage('generation.preview.col.fsp')}</TableCell>
-                          <TableCell align="right">{formatMessage('generation.preview.col.payments')}</TableCell>
-                          <TableCell align="right">{formatMessage('generation.preview.col.amount')}</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {generationPreview.per_fsp.map((r) => (
-                          <TableRow key={r.fsp_code}>
-                            <TableCell>{r.fsp_code}</TableCell>
-                            <TableCell align="right">{r.payments}</TableCell>
-                            <TableCell align="right">{money(r.gross)}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </>
-                )}
+                {channels.map((c) => <GenerationChannelTable key={c.batch_type} channel={c} />)}
 
                 {ATTENTION_REASONS.some((r) => generationPreview.excluded?.[r]) && (
                   <>
@@ -375,11 +286,12 @@ function PaymentGenerationStepper({
           </Block>
         )}
 
-        {activeStep === 3 && (
+        {activeStep === 2 && (
           <Block title={formatMessage('generation.step.generate')} titleVariant="h6">
-            {reviewRow('batchGeneration.destination', destination ? formatMessage(`paylist.destination.${destination}`) : null)}
-            {reviewRow('generation.fsp', fspCode || formatMessage('generation.fsp.all'))}
-            {!fspCode && reviewRow('generation.grouping', groupingLabel)}
+            {reviewRow('generation.payroll', selectedPayroll?.name)}
+            {channels.map((c) => reviewRow(`paylist.batchType.${c.batch_type}`, formatMessageWithValues(
+              'generation.generate.channel', { count: c.included, fsps: c.rows.length },
+            )))}
             <Typography variant="body2" color="textSecondary" className={classes.generateNote}>
               {formatMessage('generation.generate.note')}
             </Typography>
@@ -408,21 +320,19 @@ function PaymentGenerationStepper({
             variant="contained"
             color="primary"
             startIcon={<PlaylistAddIcon />}
-            disabled={!payrollUuid || !batchType || submittingMutation}
+            disabled={!payrollUuid || !channels.length || submittingMutation}
             onClick={handleGenerate}
           >
             {formatMessage('button.generatePaylist')}
           </Button>
         )}
       </div>
+      <ReturnedDisbursements onChanged={loadPayrolls} />
     </Box>
   );
 }
 
 const mapStateToProps = (state) => ({
-  payrolls: state.tasafPayment.payrolls,
-  fetchingPayrolls: state.tasafPayment.fetchingPayrolls,
-  errorPayrolls: state.tasafPayment.errorPayrolls,
   submittingMutation: state.tasafPayment.submittingMutation,
   mutation: state.tasafPayment.mutation,
   generationPreview: state.tasafPayment.generationPreview,
@@ -431,7 +341,7 @@ const mapStateToProps = (state) => ({
 });
 
 const mapDispatchToProps = (dispatch) => bindActionCreators(
-  { fetchPayrolls, generatePaylist, fetchGenerationPreview, journalize }, dispatch,
+  { fetchPayrollsToGenerate, generatePaylist, fetchGenerationPreview, journalize }, dispatch,
 );
 
 export default connect(mapStateToProps, mapDispatchToProps)(PaymentGenerationStepper);

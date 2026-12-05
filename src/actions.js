@@ -488,6 +488,18 @@ export function fetchGenerationPreview(payrollId, batchType, destination, fspCod
   return graphql(`{ paylistGenerationPreview(${args}) }`, ACTION_TYPE.GENERATION_PREVIEW);
 }
 
+export function fetchDisbursementReport(disbursementId) {
+  return graphql(`{ disbursementReport(disbursementId: "${disbursementId}") }`, ACTION_TYPE.DISBURSEMENT_REPORT);
+}
+
+export function exportDisbursement(disbursementId) {
+  return graphql(`{ disbursementExport(disbursementId: "${disbursementId}") }`, ACTION_TYPE.DISBURSEMENT_EXPORT);
+}
+
+export function fetchPayrollsToGenerate() {
+  return graphql('{ payrollsToGenerate }', ACTION_TYPE.PAYROLLS_TO_GENERATE);
+}
+
 export function fetchPayrolls(params = []) {
   const payload = formatPageQueryWithCount(
     'payroll',
@@ -741,6 +753,37 @@ function runPaylistAction(kind, paylistUuid, clientMutationLabel, extra = '') {
     }
     const log = await waitForMutationLog(dispatch, meta.clientMutationId);
     dispatch({ type: SUCCESS(ACTION_TYPE.PAYLIST_ACTION), payload: log, meta });
+  };
+}
+
+// ─── Returned disbursements (PCT-M) ──────────────────────────────────────────
+export function fetchReturnedDisbursements() {
+  return graphql(
+    '{ disbursement(status: RETURNED, orderBy: ["-submitted_at"]) { edges { node { '
+    + 'id uuid code submittedAt totals returned payroll { id name } paymentCycle { id code } } } } }',
+    ACTION_TYPE.RETURNED_DISBURSEMENTS,
+  );
+}
+
+export function fetchDisbursementPayees(disbursementId, params = []) {
+  const payload = formatPageQueryWithCount(
+    'paylistItem',
+    [`disbursementId: "${disbursementId}"`, 'status: PENDING', ...params],
+    ['id', 'uuid', 'amount', 'payeeCode', 'paylist { id batchType }',
+      'paymentAccount { id accountNumber accountName fspName groupBeneficiary { id group { id code } } }'],
+  );
+  return graphql(payload, ACTION_TYPE.DISBURSEMENT_PAYEES);
+}
+
+export function runDisbursementAction(kind, disbursementId, clientMutationLabel, { reason, itemUuids } = {}) {
+  const parts = [`disbursementId: "${disbursementId}"`];
+  if (reason) parts.push(`reason: "${formatGQLString(reason)}"`);
+  if (itemUuids) parts.push(`itemUuids: [${itemUuids.map((id) => `"${id}"`).join(', ')}]`);
+  const mutation = formatMutation(kind, parts.join(', '), clientMutationLabel);
+  return async (dispatch) => {
+    const sent = await dispatch(graphql(mutation.payload, ACTION_TYPE.DISBURSEMENT_ACTION));
+    if (!sent || sent.error) return { status: null, error: sent?.payload?.message || 'error' };
+    return waitForMutationLog(dispatch, mutation.clientMutationId);
   };
 }
 

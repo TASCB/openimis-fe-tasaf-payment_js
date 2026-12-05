@@ -47,6 +47,13 @@ export const ACTION_TYPE = {
   VERIFICATION_PREVIEW:           'TASAF_PAYMENT_VERIFICATION_PREVIEW',
   MUSE_PAYLIST_PREVIEW:           'TASAF_PAYMENT_MUSE_PAYLIST_PREVIEW',
   GENERATION_PREVIEW:             'TASAF_PAYMENT_GENERATION_PREVIEW',
+  PAYROLLS_TO_GENERATE:           'TASAF_PAYMENT_PAYROLLS_TO_GENERATE',
+  DISBURSEMENT_REPORT:            'TASAF_PAYMENT_DISBURSEMENT_REPORT',
+  DISBURSEMENT_EXPORT:            'TASAF_PAYMENT_DISBURSEMENT_EXPORT',
+  ACCOUNT_CHECK_ALL_COUNT:        'TASAF_PAYMENT_ACCOUNT_CHECK_ALL_COUNT',
+  RETURNED_DISBURSEMENTS:         'TASAF_PAYMENT_RETURNED_DISBURSEMENTS',
+  DISBURSEMENT_PAYEES:            'TASAF_PAYMENT_DISBURSEMENT_PAYEES',
+  DISBURSEMENT_ACTION:            'TASAF_PAYMENT_DISBURSEMENT_ACTION',
   SEARCH_PAYMENT_ACCOUNTS:        'TASAF_PAYMENT_ACCOUNTS',
   GET_PAYMENT_ACCOUNT:            'TASAF_PAYMENT_GET_ACCOUNT',
   SEARCH_MUSE_VERIFICATION_RECORDS: 'TASAF_PAYMENT_MUSE_VERIFICATION_RECORDS',
@@ -227,6 +234,9 @@ const STORE_STATE = {
   errorMusePreview: null,
   fetchingGenerationPreview: false,
   generationPreview: null,
+  disbursementReport: null,
+  fetchingDisbursementReport: false,
+  errorDisbursementReport: null,
   errorGenerationPreview: null,
 
   // Auditor Reports tab
@@ -796,6 +806,22 @@ function reducer(state = STORE_STATE, action) {
       return {
         ...state, fetchingVerificationPreview: false, errorVerificationPreview: formatServerError(action.payload),
       };
+
+    case REQUEST(ACTION_TYPE.DISBURSEMENT_REPORT):
+      return { ...state, fetchingDisbursementReport: true, disbursementReport: null, errorDisbursementReport: null };
+    case SUCCESS(ACTION_TYPE.DISBURSEMENT_REPORT): {
+      const raw = action.payload?.data?.disbursementReport;
+      let report = raw;
+      try { report = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { report = null; }
+      return {
+        ...state,
+        fetchingDisbursementReport: false,
+        disbursementReport: report,
+        errorDisbursementReport: formatGraphQLError(action.payload),
+      };
+    }
+    case ERROR(ACTION_TYPE.DISBURSEMENT_REPORT):
+      return { ...state, fetchingDisbursementReport: false, errorDisbursementReport: formatServerError(action.payload) };
 
     case REQUEST(ACTION_TYPE.GENERATION_PREVIEW):
       return { ...state, fetchingGenerationPreview: true, generationPreview: null, errorGenerationPreview: null };

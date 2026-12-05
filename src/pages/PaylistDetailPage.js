@@ -3,7 +3,7 @@ import { connect, useSelector } from 'react-redux';
 import { bindActionCreators } from 'redux';
 
 import {
-  Paper, IconButton, Tooltip, Typography,
+  Button, Paper, IconButton, Tooltip, Typography,
 } from '@material-ui/core';
 import { makeStyles } from '@material-ui/styles';
 import ChevronLeftIcon from '@material-ui/icons/ChevronLeft';
@@ -217,12 +217,15 @@ function PaylistDetailPage({
     });
   };
   const approval = paylist?.approval;
+  const onDisbursement = !!approval?.disbursementId;
   const canApprove = status === PAYLIST_STATUS.PENDING_APPROVAL && approval?.canSign !== false;
   const approvalLine = status === PAYLIST_STATUS.PENDING_APPROVAL && approval?.total ? formatMessageWithValues(
-    'paylist.approval.progress', {
-      done: approval.signed.length,
+    onDisbursement ? 'paylist.approval.disbursementProgress' : 'paylist.approval.progress', {
+      code: approval.disbursementCode,
+      done: approval.signed.filter((s) => !s.decision || s.decision === 'APPROVED').length,
       total: approval.total,
-      signed: approval.signed.map((s) => `${s.label}: ${s.by}`).join(', ') || formatMessage('paylist.approval.nobody'),
+      signed: approval.signed.filter((s) => !s.decision || s.decision === 'APPROVED')
+        .map((s) => `${s.label}: ${s.by}`).join(', ') || formatMessage('paylist.approval.nobody'),
       next: approval.currentLabel || '-',
     },
   ) : null;
@@ -292,7 +295,7 @@ function PaylistDetailPage({
     onExportItems: handleExportItems,
     exportingItems: fetchingPaylistItemsExport,
     approve: {
-      visible: rights.includes(RIGHT_APPROVE_PAYLIST),
+      visible: rights.includes(RIGHT_APPROVE_PAYLIST) && !onDisbursement,
       allowed: canApprove,
       onClick: handleApprove,
       notAllowed: status === PAYLIST_STATUS.PENDING_APPROVAL && approval?.reason
@@ -371,7 +374,14 @@ function PaylistDetailPage({
           lastSubmit={paylist?.lastSubmit}
         />
         {!!approvalLine && (
-          <Typography variant="body2" className={classes.museReply}>{approvalLine}</Typography>
+          <Typography variant="body2" className={classes.museReply}>
+            {approvalLine}
+            {onDisbursement && !!approval.requestId && (
+              <Button size="small" color="primary" onClick={() => history.push(`/approval/request/${approval.requestId}`)}>
+                {formatMessage('paylist.approval.openDisbursement')}
+              </Button>
+            )}
+          </Typography>
         )}
         {!!paylist?.museStatusDesc && (
           <Typography variant="body2" className={classes.museReply}>
