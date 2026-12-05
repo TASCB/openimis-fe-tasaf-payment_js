@@ -864,7 +864,7 @@ export const ACCOUNT_CHECK_UPLOAD_URL = '/tasaf_payment/account_check/upload/';
 
 export function fetchAccountChecks(params) {
   const payload = formatPageQueryWithCount('accountCheckJob', params, [
-    'id', 'uuid', 'fileName', 'status', 'createdBy', 'rowCount', 'validCount', 'channel', 'createdAt', 'sentAt',
+    'id', 'uuid', 'source', 'fileName', 'status', 'createdBy', 'rowCount', 'validCount', 'channel', 'createdAt', 'sentAt',
     'finishedAt', 'results',
   ]);
   return graphql(payload, ACTION_TYPE.SEARCH_ACCOUNT_CHECKS);
@@ -881,6 +881,19 @@ export function exportAccountCheck(uuid) {
 export function sendAccountCheck(jobUuid, clientMutationLabel, again = false) {
   const mutation = formatMutation(again ? 'resendAccountCheck' : 'sendAccountCheck', `jobUuid: "${jobUuid}"`,
     clientMutationLabel);
+  return async (dispatch) => {
+    const sent = await dispatch(graphql(mutation.payload, ACTION_TYPE.SEND_ACCOUNT_CHECK));
+    if (!sent || sent.error) return { status: null, error: sent?.payload?.message || 'error' };
+    return waitForMutationLog(dispatch, mutation.clientMutationId);
+  };
+}
+
+export function fetchAccountCheckAllPreview() {
+  return graphql('{ accountCheckAllPreview }', ACTION_TYPE.ACCOUNT_CHECK_ALL_COUNT);
+}
+
+export function checkAllAccounts(clientMutationLabel, channel) {
+  const mutation = formatMutation('checkAllAccounts', channel ? `channel: "${channel}"` : '', clientMutationLabel);
   return async (dispatch) => {
     const sent = await dispatch(graphql(mutation.payload, ACTION_TYPE.SEND_ACCOUNT_CHECK));
     if (!sent || sent.error) return { status: null, error: sent?.payload?.message || 'error' };
