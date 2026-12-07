@@ -28,6 +28,12 @@ export const RIGHT_MUSE_SETTINGS_SEARCH  = 270901;
 export const RIGHT_MUSE_SETTINGS_PROPOSE = 270902;
 
 export const RIGHT_REPORTS           = 270801;
+export const RIGHT_AUDIT_REPORTS     = 270802;
+export const RIGHT_CLOSURE_VIEW      = 271101;
+export const RIGHT_CLOSURE_REQUEST   = 271102;
+export const RIGHT_PAA_REVIEW_VIEW   = 271001;
+export const RIGHT_PAA_REVIEW_CONFIRM = 271002;
+export const RIGHT_PAA_REVIEW_OVERRIDE = 271003;
 // Entity 25: Dashboard
 export const RIGHT_DASHBOARD         = 270501;
 // Entity 26: MUSE verification records
@@ -177,3 +183,5 @@ export const WS_TAB_PAYLISTS     = 'paylists';
 export const WS_TAB_RETURNS      = 'returns';
 export const WS_TAB_CHARGES      = 'charges';
 export const WS_TAB_MUSE         = 'muse';
+export const WS_TAB_CLOSURE      = 'closure';
+export const WS_TAB_PAA_REVIEW   = 'paaReview';

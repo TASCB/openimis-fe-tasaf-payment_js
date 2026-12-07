@@ -1046,3 +1046,93 @@ export function fetchEpaymentBeneficiaryItems(params = []) {
   );
   return graphql(payload, ACTION_TYPE.SEARCH_EPAYMENT_BENEFICIARY_ITEMS);
 }
+
+// ─── Payment cycle closure ───────────────────────────────────────────────────
+export function fetchCycleClosures() {
+  return async (dispatch) => {
+    const r = await dispatch(graphql('{ cycleClosures }', ACTION_TYPE.CYCLE_CLOSURES));
+    if (r?.error || !r?.payload?.data) return null;
+    return parseJson(r.payload.data.cycleClosures) || [];
+  };
+}
+
+export function fetchCycleClosure(paymentCycleId) {
+  return async (dispatch) => {
+    const r = await dispatch(graphql(
+      `{ cycleClosure(paymentCycleId: "${paymentCycleId}") }`, ACTION_TYPE.CYCLE_CLOSURE,
+    ));
+    if (r?.error || !r?.payload?.data) return null;
+    return parseJson(r.payload.data.cycleClosure);
+  };
+}
+
+export function runCycleClosureAction(kind, paymentCycleId, note, clientMutationLabel) {
+  const mutation = formatMutation(
+    kind, `paymentCycleId: "${paymentCycleId}", note: "${formatGQLString(note)}"`, clientMutationLabel,
+  );
+  return async (dispatch) => {
+    const sent = await dispatch(graphql(mutation.payload, ACTION_TYPE.CYCLE_CLOSURE_ACTION));
+    if (!sent || sent.error) return { status: null, error: sent?.payload?.message || 'error' };
+    return waitForMutationLog(dispatch, mutation.clientMutationId);
+  };
+}
+
+// ─── PAA district review ─────────────────────────────────────────────────────
+export function fetchPaaReviewCycles() {
+  return async (dispatch) => {
+    const r = await dispatch(graphql('{ paaReviewCycles }', ACTION_TYPE.PAA_REVIEW_CYCLES));
+    if (r?.error || !r?.payload?.data) return null;
+    return parseJson(r.payload.data.paaReviewCycles) || [];
+  };
+}
+
+export function fetchPaaReviews(paymentCycleId) {
+  return async (dispatch) => {
+    const r = await dispatch(graphql(
+      `{ paaReviews(paymentCycleId: "${paymentCycleId}") }`, ACTION_TYPE.PAA_REVIEWS,
+    ));
+    if (r?.error || !r?.payload?.data) return null;
+    return parseJson(r.payload.data.paaReviews);
+  };
+}
+
+export function confirmPaaReview(reviewId, note, exclusions, clientMutationLabel) {
+  const mutation = formatMutation(
+    'confirmPaaReview',
+    `reviewId: "${reviewId}", note: "${formatGQLString(note)}", `
+      + `exclusions: ${JSON.stringify(JSON.stringify(exclusions))}`,
+    clientMutationLabel,
+  );
+  return async (dispatch) => {
+    const sent = await dispatch(graphql(mutation.payload, ACTION_TYPE.PAA_REVIEW_ACTION));
+    if (!sent || sent.error) return { status: null, error: sent?.payload?.message || 'error' };
+    return waitForMutationLog(dispatch, mutation.clientMutationId);
+  };
+}
+
+export function overridePaaReview(reviewId, reason, clientMutationLabel) {
+  const mutation = formatMutation(
+    'overridePaaReview', `reviewId: "${reviewId}", reason: "${formatGQLString(reason)}"`, clientMutationLabel,
+  );
+  return async (dispatch) => {
+    const sent = await dispatch(graphql(mutation.payload, ACTION_TYPE.PAA_REVIEW_ACTION));
+    if (!sent || sent.error) return { status: null, error: sent?.payload?.message || 'error' };
+    return waitForMutationLog(dispatch, mutation.clientMutationId);
+  };
+}
+
+// ─── Audit reports ───────────────────────────────────────────────────────────
+export function fetchAuditReport(kind, { dateFrom, dateTo, search, page, pageSize, exportCsv } = {}) {
+  const args = [
+    `kind: "${kind}"`,
+    dateFrom ? `dateFrom: "${dateFrom}"` : '',
+    dateTo ? `dateTo: "${dateTo}"` : '',
+    search ? `search: "${formatGQLString(search)}"` : '',
+    exportCsv ? 'export: true' : `page: ${page || 0}, pageSize: ${pageSize || 25}`,
+  ].filter(Boolean).join(', ');
+  return async (dispatch) => {
+    const r = await dispatch(graphql(`{ auditReport(${args}) }`, ACTION_TYPE.AUDIT_REPORT));
+    if (r?.error || !r?.payload?.data) return null;
+    return parseJson(r.payload.data.auditReport);
+  };
+}

@@ -3,6 +3,7 @@
 import React from 'react';
 
 import AccountBalanceWalletIcon from '@material-ui/icons/AccountBalanceWallet';
+import VerifiedUserIcon from '@material-ui/icons/VerifiedUser';
 
 import { FormattedMessage } from '@openimis/fe-core';
 
@@ -34,7 +35,10 @@ import {
   GenerateTabPanel, PaylistsTabPanel, ReturnsTabPanel,
   ChargesTabLabel, ChargesTabPanel,
   MuseTabLabel, MuseTabPanel,
+  ClosureTabLabel, ClosureTabPanel,
+  PaaReviewTabLabel, PaaReviewTabPanel,
 } from './components/workspace/WorkspaceTabs';
+import { AUDIT_REPORTS } from './components/audit/AuditReport';
 
 import {
   TASAF_PAYMENT_TABS_LABEL_CONTRIBUTION_KEY,
@@ -43,6 +47,9 @@ import {
   RIGHT_PAYMENT_ACCOUNT_SEARCH,
   RIGHT_APPROVE_ACCOUNTS,
   RIGHT_RUN_PRE_AUDIT,
+  RIGHT_CLOSURE_VIEW,
+  RIGHT_PAA_REVIEW_VIEW,
+  RIGHT_AUDIT_REPORTS,
   RIGHT_PAYLIST_SEARCH,
   RIGHT_GENERATE_PAYLIST,
   RIGHT_RETURN_FEEDBACK,
@@ -80,12 +87,12 @@ const DEFAULT_CONFIG = {
 
   // Consolidated workspace tabs (pipeline order). Other modules can inject tabs here.
   [TASAF_WORKSPACE_TABS_LABEL_CONTRIBUTION_KEY]: [
-    DashboardTabLabel, VerificationTabLabel, PreAuditTabLabel,
-    GenerateTabLabel, PaylistsTabLabel, ReturnsTabLabel, ChargesTabLabel, MuseTabLabel,
+    DashboardTabLabel, VerificationTabLabel, PreAuditTabLabel, PaaReviewTabLabel,
+    GenerateTabLabel, PaylistsTabLabel, ReturnsTabLabel, ClosureTabLabel, ChargesTabLabel, MuseTabLabel,
   ],
   [TASAF_WORKSPACE_TABS_PANEL_CONTRIBUTION_KEY]: [
-    DashboardTabPanel, VerificationTabPanel, PreAuditTabPanel,
-    GenerateTabPanel, PaylistsTabPanel, ReturnsTabPanel, ChargesTabPanel, MuseTabPanel,
+    DashboardTabPanel, VerificationTabPanel, PreAuditTabPanel, PaaReviewTabPanel,
+    GenerateTabPanel, PaylistsTabPanel, ReturnsTabPanel, ClosureTabPanel, ChargesTabPanel, MuseTabPanel,
   ],
 
   'report.ReportTabs': [
@@ -98,6 +105,14 @@ const DEFAULT_CONFIG = {
       reports: [
         { key: 'epaymentByFsp', label: 'reportTab.epaymentByFsp', component: EpaymentSummaryPage },
       ],
+    },
+    {
+      key: 'audit',
+      module: MODULE_NAME,
+      label: 'reportTab.audit',
+      rights: [RIGHT_AUDIT_REPORTS],
+      position: 3,
+      reports: AUDIT_REPORTS,
     },
   ],
   'core.Router': [
@@ -125,12 +140,20 @@ const DEFAULT_CONFIG = {
       id: 'tasafPayment.reportsTab',
     },
     {
+      text: <FormattedMessage module="tasafPayment" id="reportTab.audit" />,
+      icon: <VerifiedUserIcon />,
+      route: '/reports?tab=audit',
+      filter: (rights) => rights.includes(RIGHT_AUDIT_REPORTS),
+      id: 'tasafPayment.auditReportsTab',
+    },
+    {
       text: <FormattedMessage module="tasafPayment" id="menu.workspace" />,
       icon: <AccountBalanceWalletIcon />,
       route: `/${ROUTE_WORKSPACE}`,
       filter: (rights) => [
         RIGHT_DASHBOARD, RIGHT_PAYMENT_ACCOUNT_SEARCH, RIGHT_APPROVE_ACCOUNTS,
-        RIGHT_RUN_PRE_AUDIT, RIGHT_GENERATE_PAYLIST, RIGHT_PAYLIST_SEARCH, RIGHT_RETURN_FEEDBACK,
+        RIGHT_RUN_PRE_AUDIT, RIGHT_GENERATE_PAYLIST, RIGHT_PAYLIST_SEARCH, RIGHT_RETURN_FEEDBACK, RIGHT_CLOSURE_VIEW,
+        RIGHT_PAA_REVIEW_VIEW,
       ].some((r) => rights.includes(r)),
       id: 'tasafPayment.workspace',
     },

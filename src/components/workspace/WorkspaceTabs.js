@@ -12,6 +12,10 @@ import {
   WS_TAB_RETURNS,
   WS_TAB_CHARGES,
   WS_TAB_MUSE,
+  WS_TAB_CLOSURE,
+  WS_TAB_PAA_REVIEW,
+  RIGHT_CLOSURE_VIEW,
+  RIGHT_PAA_REVIEW_VIEW,
   RIGHT_DASHBOARD,
   RIGHT_PAYMENT_ACCOUNT_SEARCH,
   RIGHT_PRE_AUDIT_SEARCH,
@@ -29,6 +33,8 @@ import PaylistListPage from '../../pages/PaylistListPage';
 import WithdrawalChargesPage from '../../pages/WithdrawalChargesPage';
 import UnappliedPaymentsPage from '../../pages/UnappliedPaymentsPage';
 import IntegrationsPage from '../../pages/IntegrationsPage';
+import ClosurePage from '../../pages/ClosurePage';
+import PaaReviewPage from '../../pages/PaaReviewPage';
 import PaymentGenerationStepper from '../generation/PaymentGenerationStepper';
 
 const hasRight = (rights, right) => !right || (rights ?? []).includes(right);
@@ -74,6 +80,8 @@ export const PaylistsTabLabel     = makeTabLabel(WS_TAB_PAYLISTS,     'workspace
 export const ReturnsTabLabel      = makeTabLabel(WS_TAB_RETURNS,      'workspace.tab.returns',      RIGHT_RETURN_FEEDBACK);
 export const ChargesTabLabel      = makeTabLabel(WS_TAB_CHARGES,      'workspace.tab.charges',      RIGHT_WITHDRAWAL_CHARGE_SEARCH);
 export const MuseTabLabel         = makeTabLabel(WS_TAB_MUSE,         'workspace.tab.integrations', RIGHT_MUSE_SETTINGS_SEARCH);
+export const ClosureTabLabel      = makeTabLabel(WS_TAB_CLOSURE,      'workspace.tab.closure',      RIGHT_CLOSURE_VIEW);
+export const PaaReviewTabLabel    = makeTabLabel(WS_TAB_PAA_REVIEW,   'workspace.tab.paaReview',    RIGHT_PAA_REVIEW_VIEW);
 
 export const DashboardTabPanel    = makeTabPanel(WS_TAB_DASHBOARD,    RIGHT_DASHBOARD,              PaymentDashboardPage);
 export const VerificationTabPanel = makeTabPanel(WS_TAB_VERIFICATION, RIGHT_PAYMENT_ACCOUNT_SEARCH, VerificationResultsPage);
@@ -83,3 +91,5 @@ export const PaylistsTabPanel     = makeTabPanel(WS_TAB_PAYLISTS,     RIGHT_PAYL
 export const ReturnsTabPanel      = makeTabPanel(WS_TAB_RETURNS,      RIGHT_RETURN_FEEDBACK,        UnappliedPaymentsPage);
 export const ChargesTabPanel      = makeTabPanel(WS_TAB_CHARGES,      RIGHT_WITHDRAWAL_CHARGE_SEARCH, WithdrawalChargesPage);
 export const MuseTabPanel         = makeTabPanel(WS_TAB_MUSE,         RIGHT_MUSE_SETTINGS_SEARCH,   IntegrationsPage);
+export const ClosureTabPanel      = makeTabPanel(WS_TAB_CLOSURE,      RIGHT_CLOSURE_VIEW,           ClosurePage);
+export const PaaReviewTabPanel    = makeTabPanel(WS_TAB_PAA_REVIEW,   RIGHT_PAA_REVIEW_VIEW,        PaaReviewPage);
