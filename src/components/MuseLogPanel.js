@@ -22,7 +22,8 @@ const useStyles = makeStyles((theme) => ({
     whiteSpace: 'pre-wrap',
     wordBreak: 'break-all',
   },
-  note: { color: theme.palette.error.main, display: 'block', fontSize: 12 },
+  note: { color: theme.palette.grey[600], display: 'block', fontSize: 12 },
+  errorNote: { color: theme.palette.error.main, display: 'block', fontSize: 12 },
   details: { padding: theme.spacing(1, 2), background: theme.palette.grey[50] },
   detailRow: { display: 'flex', gap: theme.spacing(1), fontSize: 13, padding: theme.spacing(0.25, 0) },
   detailLabel: { minWidth: 150, color: theme.palette.grey[600] },
@@ -100,7 +101,11 @@ export default function MuseLogPanel({
               (row) => (
                 <>
                   {result(row)}
-                  {!!row.errorMessage && <span className={classes.note}>{row.errorMessage}</span>}
+                  {!!row.errorMessage && (
+                    <span className={row.status === 'SUCCESS' ? classes.note : classes.errorNote}>
+                      {row.errorMessage}
+                    </span>
+                  )}
                 </>
               ),
               (row) => (
