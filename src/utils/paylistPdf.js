@@ -10,10 +10,11 @@ const PAYEE_COLUMNS = [
   },
 ];
 
-const PAYMENT_LABELS = {
+export const PAYMENT_LABELS = {
   base_amount: 'Ruzuku isiyo na Masharti',
   young_child_amount: 'Malipo ya Watoto < 18',
   disability_amount: 'Malipo ya Ulemavu',
+  pregnant_amount: 'Malipo ya Wajawazito',
   primary_amount: 'Malipo ya Watoto Shule ya Msingi',
   secondary_amount: 'Malipo ya Sekondari',
   uncollected_amount: 'Malipo ya Dirisha Lililopita Yasiyochukuliwa',
@@ -21,7 +22,7 @@ const PAYMENT_LABELS = {
   other: 'Marekebisho Mengine',
 };
 
-const DEDUCTION_LABELS = {
+export const DEDUCTION_LABELS = {
   education_penalty: 'Adhabu ya kutotimiza masharti ya Elimu',
   health_penalty: 'Adhabu ya kutotimiza masharti ya Afya',
   overpayment: 'Malipo yaliyozidishwa Kipindi cha nyuma',

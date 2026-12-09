@@ -1136,3 +1136,35 @@ export function fetchAuditReport(kind, { dateFrom, dateTo, search, page, pageSiz
     return parseJson(r.payload.data.auditReport);
   };
 }
+
+const areaReportArgs = (filters, {
+  level, locationUuid, search, status, page, pageSize, exportCsv,
+} = {}) => [
+  ...reportFilterArgs(filters),
+  level ? `level: "${level}"` : '',
+  locationUuid ? `locationUuid: "${locationUuid}"` : '',
+  search ? `search: "${formatGQLString(search)}"` : '',
+  status ? `status: "${status}"` : '',
+  exportCsv ? 'export: true' : '',
+  page !== undefined && !exportCsv ? `page: ${page || 0}` : '',
+  pageSize && !exportCsv ? `pageSize: ${pageSize}` : '',
+].filter(Boolean).join(', ');
+
+const areaReport = (field, args) => async (dispatch) => {
+  const r = await dispatch(graphql(`{ ${field}${args ? `(${args})` : ''} }`, ACTION_TYPE.AREA_REPORT));
+  if (r?.error || !r?.payload?.data) return { error: r?.payload?.errors?.[0]?.message || r?.payload?.message || true };
+  return parseJson(r.payload.data[field]);
+};
+
+export function fetchGenerationSummary(filters, options) {
+  return areaReport('paymentGenerationSummary', areaReportArgs(filters, options));
+}
+
+export function fetchPaymentListReport(filters, options) {
+  return areaReport('paymentListReport', areaReportArgs(filters, options));
+}
+
+export function fetchPaymentSlipRows(filters, { locationUuid, search, status } = {}) {
+  return areaReport('paymentSlipReportRows', areaReportArgs(filters, { locationUuid, search, status }));
+}
+

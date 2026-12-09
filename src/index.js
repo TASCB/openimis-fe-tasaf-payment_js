@@ -25,6 +25,8 @@ import UnappliedPaymentsPage from './pages/UnappliedPaymentsPage';
 import PaymentDashboardPage from './pages/PaymentDashboardPage';
 import TasafPaymentsPage from './pages/TasafPaymentsPage';
 import EpaymentSummaryPage from './pages/EpaymentSummaryPage';
+import GenerationSummaryReport from './components/reports/GenerationSummaryReport';
+import PaymentListReport from './components/reports/PaymentListReport';
 import PaymentGenerationStepper from './components/generation/PaymentGenerationStepper';
 import { DisbursementSummaryCard, DisbursementTables } from './components/generation/DisbursementReviewPanel';
 import PaylistItemsActions, { PAYLIST_ITEMS_ACTIONS_KEY } from './components/PaylistItemsActions';
@@ -104,6 +106,8 @@ const DEFAULT_CONFIG = {
       position: 2,
       reports: [
         { key: 'epaymentByFsp', label: 'reportTab.epaymentByFsp', component: EpaymentSummaryPage },
+        { key: 'generationSummary', label: 'reportTab.generationSummary', component: GenerationSummaryReport },
+        { key: 'paymentList', label: 'reportTab.paymentList', component: PaymentListReport },
       ],
     },
     {
