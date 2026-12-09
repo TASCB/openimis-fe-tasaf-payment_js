@@ -2,34 +2,49 @@ import React, { useState } from 'react';
 import { connect } from 'react-redux';
 import { bindActionCreators } from 'redux';
 import {
-  Button, FormControlLabel, Switch, Typography,
+  Button, Checkbox, FormControlLabel, Grid,
 } from '@material-ui/core';
 import { makeStyles } from '@material-ui/core/styles';
-import ArrowBackIcon from '@material-ui/icons/ArrowBack';
 import {
   Searcher, formatDateFromISO, useModulesManager, useTranslations,
 } from '@openimis/fe-core';
 
 import { MODULE_NAME, DEFAULT_PAGE_SIZE, ROWS_PER_PAGE_OPTIONS } from '../constants';
 import { fetchEpaymentFspItems } from '../actions';
-import StatusChip from '../components/StatusChip';
 import EpaymentBeneficiaryPage from './EpaymentBeneficiaryPage';
 
 const useStyles = makeStyles((theme) => ({
-  page: { padding: theme.spacing(2) },
-  header: {
-    display: 'flex', alignItems: 'center', gap: theme.spacing(2),
-    marginBottom: theme.spacing(2),
-  },
-  spacer: { flexGrow: 1 },
+  item: theme.paper.item,
   amount: { fontVariantNumeric: 'tabular-nums' },
   noWrap: { whiteSpace: 'nowrap' },
   nameButton: { padding: 0, minWidth: 0, textTransform: 'none', fontWeight: 500, textAlign: 'left' },
 }));
 
-const ITEM_STATUS_COLORS = {
-  PROCESSED: '#9e9e9e', UNAPPLIED: '#9e9e9e', PENDING: '#9e9e9e',
-};
+function IncludeUnpaidFilter({ filters, onChangeFilters }) {
+  const classes = useStyles();
+  const modulesManager = useModulesManager();
+  const { formatMessage } = useTranslations(MODULE_NAME, modulesManager);
+  return (
+    <Grid container>
+      <Grid item className={classes.item}>
+        <FormControlLabel
+          label={formatMessage('fspItems.includeUnpaid')}
+          control={(
+            <Checkbox
+              color="primary"
+              checked={!!filters.includeUnpaid?.value}
+              onChange={(event) => onChangeFilters([{
+                id: 'includeUnpaid',
+                value: event.target.checked,
+                filter: event.target.checked ? 'includeUnpaid: true' : null,
+              }])}
+            />
+          )}
+        />
+      </Grid>
+    </Grid>
+  );
+}
 
 const money = (v) => (Number(v) || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
 
@@ -41,7 +56,6 @@ function EpaymentFspItemsPage({
   const classes = useStyles();
   const modulesManager = useModulesManager();
   const { formatMessage, formatMessageWithValues } = useTranslations(MODULE_NAME, modulesManager);
-  const [includeUnpaid, setIncludeUnpaid] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
 
   if (selectedItem) {
@@ -83,9 +97,7 @@ function EpaymentFspItemsPage({
     ),
     (row) => row.paymentAccount?.accountNumber ?? '-',
     (row) => row.benefitConsumption?.code ?? '-',
-    (row) => (
-      <StatusChip label={row.status} color={ITEM_STATUS_COLORS[row.status]} />
-    ),
+    (row) => formatMessage(`areaReport.status.${row.status}`),
     (row) => <span className={classes.amount}>{money(row.netAmount ?? row.amount)}</span>,
     (row) => <span className={classes.amount}>{money(row.amount)}</span>,
     (row) => (
@@ -96,58 +108,32 @@ function EpaymentFspItemsPage({
     (row) => row.museReference ?? '-',
   ];
 
-  // The FSP is not a Searcher filter — it is the page's subject, so it is pinned onto
-  // every fetch rather than exposed as something the auditor could accidentally clear.
-  const fetch = (params) => fetchEpaymentFspItems([
-    ...(params || []),
-    `epaymentCode: "${epaymentCode}"`,
-    ...filterArgs,
-    ...(includeUnpaid ? ['includeUnpaid: true'] : []),
-  ]);
+  const fetch = (params) => fetchEpaymentFspItems([...(params || []), `epaymentCode: "${epaymentCode}"`, ...filterArgs]);
 
   return (
-    <div className={classes.page}>
-      <div className={classes.header}>
-        <Button startIcon={<ArrowBackIcon />} onClick={onBack}>
-          {formatMessage('fspItems.back')}
-        </Button>
-        <Typography variant="h6">
-          {formatMessageWithValues('fspItems.title', { code: epaymentCode })}
-        </Typography>
-        <div className={classes.spacer} />
-        <FormControlLabel
-          control={(
-            <Switch
-              checked={includeUnpaid}
-              onChange={(event) => setIncludeUnpaid(event.target.checked)}
-              color="primary"
-            />
-          )}
-          label={formatMessage('fspItems.includeUnpaid')}
-        />
-      </div>
-
-      <Searcher
-        key={`${epaymentCode}-${includeUnpaid}`}
-        module={MODULE_NAME}
-        fetch={fetch}
-        items={fspItems}
-        itemsPageInfo={fspItemsPageInfo}
-        fetchingItems={fetchingFspItems}
-        fetchedItems={fetchedFspItems}
-        errorItems={errorFspItems}
-        tableTitle={formatMessageWithValues('fspItems.searcher.results', {
-          totalCount: fspItemsTotalCount,
-        })}
-        headers={headers}
-        itemFormatters={itemFormatters}
-        aligns={() => ['left', 'left', 'left', 'left', 'right', 'right', 'left', 'left']}
-        rowIdentifier={(row) => row.uuid}
-        defaultPageSize={DEFAULT_PAGE_SIZE}
-        rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-        defaultOrderBy="-settledAt"
-      />
-    </div>
+    <Searcher
+      key={epaymentCode}
+      module={MODULE_NAME}
+      FilterPane={IncludeUnpaidFilter}
+      fetch={fetch}
+      items={fspItems}
+      itemsPageInfo={fspItemsPageInfo}
+      fetchingItems={fetchingFspItems}
+      fetchedItems={fetchedFspItems}
+      errorItems={errorFspItems}
+      tableTitle={formatMessageWithValues('fspItems.searcher.results', {
+        code: epaymentCode, totalCount: fspItemsTotalCount,
+      })}
+      headers={headers}
+      itemFormatters={itemFormatters}
+      aligns={() => ['left', 'left', 'left', 'left', 'right', 'right', 'left', 'left']}
+      rowIdentifier={(row) => row.uuid}
+      defaultPageSize={DEFAULT_PAGE_SIZE}
+      rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+      defaultOrderBy="-settledAt"
+      searcherActions={[{ label: formatMessage('fspItems.back'), onClick: onBack, authorized: true }]}
+      searcherActionsPosition="header-right"
+    />
   );
 }
 

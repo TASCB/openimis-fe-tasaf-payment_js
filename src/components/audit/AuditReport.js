@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useIntl } from 'react-intl';
-import { Button, Divider, Grid, Paper, TextField, Typography } from '@material-ui/core';
+import { Button, Divider, Grid, Paper, Typography } from '@material-ui/core';
 import { makeStyles } from '@material-ui/core/styles';
 import {
-  formatDateTimeFromISO, ProgressOrError, Table, useModulesManager, useTranslations,
+  formatDateTimeFromISO, ProgressOrError, PublishedComponent, SearcherPane, Table, TextInput, useModulesManager,
+  useTranslations,
 } from '@openimis/fe-core';
 import { toDisplayTime } from '@openimis/fe-tasaf_common';
 
@@ -12,15 +13,17 @@ import { MODULE_NAME } from '../../constants';
 import { fetchAuditReport } from '../../actions';
 
 const PAGE_SIZES = [25, 50, 100];
+const EMPTY = { dateFrom: '', dateTo: '', search: '' };
 const TIME_COLUMNS = ['at', 'generated'];
 const CODED_COLUMNS = ['status', 'decision', 'event', 'change', 'state', 'request_status'];
 
 const useStyles = makeStyles((theme) => ({
-  paper: { ...theme.paper.paper, margin: theme.spacing(0, 0, 4) },
+  paper: theme.paper.paper,
+  item: theme.paper.item,
   paperHeader: theme.paper.header,
   paperHeaderTitle: theme.paper.title,
+  paperHeaderAction: { ...theme.paper.action, display: 'flex', justifyContent: 'flex-end', alignItems: 'center' },
   help: { color: theme.palette.grey[600], fontSize: '0.8125rem', padding: theme.spacing(1, 2) },
-  filters: { padding: theme.spacing(1, 2), alignItems: 'flex-end' },
 }));
 
 const csvName = (kind) => `audit-${kind}-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -38,8 +41,8 @@ function AuditReport({ kind }) {
   const dispatch = useDispatch();
   const intl = useIntl();
   const modulesManager = useModulesManager();
-  const { formatMessage } = useTranslations(MODULE_NAME, modulesManager);
-  const [filters, setFilters] = useState({ dateFrom: '', dateTo: '', search: '' });
+  const { formatMessage, formatMessageWithValues } = useTranslations(MODULE_NAME, modulesManager);
+  const [filters, setFilters] = useState(EMPTY);
   const [applied, setApplied] = useState(filters);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
@@ -79,56 +82,83 @@ function AuditReport({ kind }) {
     else setError(formatMessage('auditReport.exportFailed'));
   };
 
-  const set = (key) => (e) => setFilters({ ...filters, [key]: e.target.value });
-  const apply = () => { setPage(0); setApplied(filters); };
+  const setDate = (key) => (value) => setFilters({ ...filters, [key]: value || '' });
+  const apply = () => { setPage(0); setApplied({ ...filters }); };
+  const reset = () => { setFilters(EMPTY); setPage(0); setApplied(EMPTY); };
 
   return (
-    <Paper className={classes.paper}>
-      <Grid container className={classes.paperHeader}>
-        <Grid item xs={12} className={classes.paperHeaderTitle}>{formatMessage(`auditReport.${kind}`)}</Grid>
-      </Grid>
-      <Divider />
-      <Typography className={classes.help}>{formatMessage(`auditReport.${kind}.help`)}</Typography>
-      <Grid container spacing={2} className={classes.filters}>
-        <Grid item>
-          <TextField type="date" label={formatMessage('auditReport.dateFrom')} InputLabelProps={{ shrink: true }}
-            value={filters.dateFrom} onChange={set('dateFrom')} />
+    <>
+      <SearcherPane
+        module={MODULE_NAME}
+        filterPane={(
+          <Grid container>
+            <Grid item xs={12} sm={6} md={3} className={classes.item}>
+              <PublishedComponent
+                pubRef="core.DatePicker"
+                module={MODULE_NAME}
+                label="auditReport.dateFrom"
+                value={filters.dateFrom || null}
+                {...(filters.dateTo ? { maxDate: filters.dateTo } : {})}
+                onChange={setDate('dateFrom')}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6} md={3} className={classes.item}>
+              <PublishedComponent
+                pubRef="core.DatePicker"
+                module={MODULE_NAME}
+                label="auditReport.dateTo"
+                value={filters.dateTo || null}
+                {...(filters.dateFrom ? { minDate: filters.dateFrom } : {})}
+                onChange={setDate('dateTo')}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6} md={3} className={classes.item}>
+              <TextInput
+                module={MODULE_NAME}
+                label="auditReport.search"
+                value={filters.search}
+                onChange={(search) => setFilters({ ...filters, search: search || '' })}
+              />
+            </Grid>
+          </Grid>
+        )}
+        reset={reset}
+        refresh={apply}
+      />
+      <Paper className={classes.paper}>
+        <Grid container alignItems="center" className={classes.paperHeader}>
+          <Grid item xs={8} className={classes.paperHeaderTitle}>
+            {formatMessageWithValues('auditReport.heading', {
+              title: formatMessage(`auditReport.${kind}`), count: data ? data.total.toLocaleString() : '…',
+            })}
+          </Grid>
+          <Grid item xs={4} className={classes.paperHeaderAction}>
+            <Button color="primary" onClick={exportCsv} disabled={exporting || !data?.total}>
+              {formatMessage('auditReport.export')}
+            </Button>
+          </Grid>
         </Grid>
-        <Grid item>
-          <TextField type="date" label={formatMessage('auditReport.dateTo')} InputLabelProps={{ shrink: true }}
-            value={filters.dateTo} onChange={set('dateTo')} />
-        </Grid>
-        <Grid item>
-          <TextField label={formatMessage('auditReport.search')} value={filters.search} onChange={set('search')}
-            onKeyDown={(e) => { if (e.key === 'Enter') apply(); }} />
-        </Grid>
-        <Grid item>
-          <Button color="primary" variant="contained" onClick={apply}>{formatMessage('auditReport.apply')}</Button>
-        </Grid>
-        <Grid item>
-          <Button color="primary" onClick={exportCsv} disabled={exporting || !data?.total}>
-            {formatMessage('auditReport.export')}
-          </Button>
-        </Grid>
-      </Grid>
-      {error && <Typography className={classes.help}>{error}</Typography>}
-      <ProgressOrError progress={!data && !error} />
-      {data && (
-        <Table
-          module={MODULE_NAME}
-          headers={data.columns.map((c) => `auditReport.col.${c}`)}
-          itemFormatters={data.columns.map(value)}
-          items={data.rows}
-          withPagination
-          count={data.total}
-          page={page}
-          pageSize={pageSize}
-          rowsPerPageOptions={PAGE_SIZES}
-          onChangePage={(_, p) => setPage(p)}
-          onChangeRowsPerPage={(size) => { setPageSize(Number(size)); setPage(0); }}
-        />
-      )}
-    </Paper>
+        <Divider />
+        <Typography className={classes.help}>{formatMessage(`auditReport.${kind}.help`)}</Typography>
+        {error && <Typography className={classes.help}>{error}</Typography>}
+        <ProgressOrError progress={!data && !error} />
+        {data && (
+          <Table
+            module={MODULE_NAME}
+            headers={data.columns.map((c) => `auditReport.col.${c}`)}
+            itemFormatters={data.columns.map(value)}
+            items={data.rows}
+            withPagination
+            count={data.total}
+            page={page}
+            pageSize={pageSize}
+            rowsPerPageOptions={PAGE_SIZES}
+            onChangePage={(_, p) => setPage(p)}
+            onChangeRowsPerPage={(size) => { setPageSize(Number(size)); setPage(0); }}
+          />
+        )}
+      </Paper>
+    </>
   );
 }
 

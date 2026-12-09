@@ -1003,11 +1003,6 @@ export function fetchEpaymentSummaryByFsp(filters) {
   return graphql(payload, ACTION_TYPE.FETCH_EPAYMENT_SUMMARY);
 }
 
-export function fetchUnappliedSummary(filters) {
-  const args = reportFilterArgs(filters);
-  return graphql(`{ unappliedSummary${args.length ? `(${args.join(', ')})` : ''} }`, ACTION_TYPE.FETCH_UNAPPLIED_SUMMARY);
-}
-
 export function exportEpaymentSummaryByFsp(filters) {
   const args = reportFilterArgs(filters);
   const payload = `{ epaymentSummaryByFspExport${args.length ? `(${args.join(', ')})` : ''} }`;

@@ -15,24 +15,18 @@ import {
 } from '../constants';
 import {
   exportEpaymentSummaryByFsp, exportUnappliedReconciliation, fetchEpaymentSummaryByFsp, fetchUnappliedReconciliation,
-  fetchUnappliedSummary, reportFilterArgs,
+  reportFilterArgs,
 } from '../actions';
 import { cycleUuid } from '../components/preAudit/cycleUuid';
 import EpaymentFspItemsPage from './EpaymentFspItemsPage';
 import UnappliedReconciliationPanel from '../components/UnappliedReconciliationPanel';
 
 const useStyles = makeStyles((theme) => ({
-  page: theme.page,
   paper: theme.paper.paper,
   item: theme.paper.item,
   paperHeader: theme.paper.header,
   paperHeaderTitle: theme.paper.title,
   paperHeaderAction: { ...theme.paper.action, display: 'flex', justifyContent: 'flex-end', alignItems: 'center' },
-  cards: { padding: theme.spacing(1) },
-  card: { padding: 20, height: '100%' },
-  results: { marginTop: theme.spacing(2) },
-  clickable: { cursor: 'pointer' },
-  sub: { color: theme.palette.grey[600] },
   tableWrap: { overflowX: 'auto' },
   totalCell: { fontWeight: 600 },
   codeButton: { padding: 0, minWidth: 0, textTransform: 'none', fontWeight: 500 },
@@ -49,7 +43,7 @@ const money = (v) => (Number(v) || 0).toLocaleString(undefined, { maximumFractio
 function EpaymentSummaryPage({
   epaymentSummary, fetchingEpaymentSummary, errorEpaymentSummary, fetchEpaymentSummaryByFsp,
   epaymentSummaryExport, fetchingEpaymentSummaryExport, exportEpaymentSummaryByFsp, downloadExport,
-  fetchUnappliedSummary, fetchUnappliedReconciliation, exportUnappliedReconciliation,
+  fetchUnappliedReconciliation, exportUnappliedReconciliation,
 }) {
   const classes = useStyles();
   const history = useHistory();
@@ -71,7 +65,6 @@ function EpaymentSummaryPage({
   const {
     paymentCycle, destination, dateFrom, dateTo,
   } = draft;
-  const [unapplied, setUnapplied] = useState(null);
   const [reconciliation, setReconciliation] = useState(null);
   const [exportingReconciliation, setExportingReconciliation] = useState(false);
 
@@ -85,10 +78,6 @@ function EpaymentSummaryPage({
 
   useEffect(() => {
     fetchEpaymentSummaryByFsp(filters);
-    fetchUnappliedSummary(filters).then((r) => {
-      const value = r?.payload?.data?.unappliedSummary;
-      setUnapplied(typeof value === 'string' ? JSON.parse(value) : value ?? null);
-    });
     fetchUnappliedReconciliation(filters).then((r) => {
       const value = r?.payload?.data?.unappliedReconciliation;
       setReconciliation((typeof value === 'string' ? JSON.parse(value || 'null') : value) || null);
@@ -138,13 +127,6 @@ function EpaymentSummaryPage({
   // Rides along as the last item so it scrolls with the body; bolded via the sentinel.
   const items = totals ? [...rows, { ...totals, epaymentCode: TOTAL_KEY }] : rows;
 
-  const cards = [
-    ['report.card.households', int(totals?.households)],
-    ['report.card.totalPaid', money(totals?.totalPaid)],
-    ['report.card.withdrawalCharges', money(totals?.withdrawalCharges)],
-  ];
-  const awaiting = unapplied?.by_resolution?.AWAITING_ACTION?.count ?? 0;
-
   const destinationOptions = [
     { value: null, label: formatMessage('tooltip.any') },
     ...DESTINATION_LIST.map((d) => ({ value: d, label: formatMessage(`paylist.destination.${d}`) })),
@@ -193,7 +175,7 @@ function EpaymentSummaryPage({
   const aligns = ['left', ...columns.map(() => 'right')];
 
   return (
-    <div className={classes.page}>
+    <div>
       <SearcherPane
         module={MODULE_NAME}
         filterPane={(
@@ -246,33 +228,6 @@ function EpaymentSummaryPage({
 
       {!fetchingEpaymentSummary && (
         <>
-          <Grid container spacing={2} className={`${classes.cards} ${classes.results}`}>
-            {cards.map(([label, value]) => (
-              <Grid item xs={12} sm={6} md={3} key={label}>
-                <Paper className={classes.card}>
-                  <Typography variant="h6" gutterBottom>{formatMessage(label)}</Typography>
-                  <Typography variant="body1">{value}</Typography>
-                </Paper>
-              </Grid>
-            ))}
-            <Grid item xs={12} sm={6} md={3}>
-              <Paper
-                className={`${classes.card} ${classes.clickable}`}
-                onClick={() => history.push(`/tasafPayment/workspace?tab=${WS_TAB_RETURNS}`)}
-              >
-                <Typography variant="h6" gutterBottom>{formatMessage('report.card.unapplied')}</Typography>
-                <Typography variant="body1">
-                  {formatMessageWithValues('report.card.unappliedValue', {
-                    count: int(unapplied?.total?.count), amount: money(unapplied?.total?.amount),
-                  })}
-                </Typography>
-                <Typography variant="body2" className={classes.sub}>
-                  {formatMessageWithValues('report.card.unappliedAwaiting', { count: int(awaiting) })}
-                </Typography>
-              </Paper>
-            </Grid>
-          </Grid>
-
           <Paper className={classes.paper}>
             <Grid container alignItems="center" className={classes.paperHeader}>
               <Grid item xs={8} className={classes.paperHeaderTitle}>
@@ -327,7 +282,7 @@ const mapStateToProps = (state) => ({
 
 const mapDispatchToProps = (dispatch) => bindActionCreators(
   {
-    fetchEpaymentSummaryByFsp, exportEpaymentSummaryByFsp, downloadExport, fetchUnappliedSummary,
+    fetchEpaymentSummaryByFsp, exportEpaymentSummaryByFsp, downloadExport,
     fetchUnappliedReconciliation, exportUnappliedReconciliation,
   }, dispatch,
 );

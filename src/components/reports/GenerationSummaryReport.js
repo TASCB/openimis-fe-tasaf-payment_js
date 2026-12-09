@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import {
-  Breadcrumbs, Button, Divider, Grid, Link, Paper, Typography,
+  Button, Divider, Grid, Paper, Typography,
 } from '@material-ui/core';
 import { makeStyles } from '@material-ui/core/styles';
 import {
@@ -21,16 +21,11 @@ const FIELD = { paidAmount: 'paid_amount' };
 const TOTAL = '__total__';
 
 const useStyles = makeStyles((theme) => ({
-  page: theme.page,
   paper: theme.paper.paper,
   item: theme.paper.item,
   paperHeader: theme.paper.header,
   paperHeaderTitle: theme.paper.title,
   paperHeaderAction: { ...theme.paper.action, display: 'flex', justifyContent: 'flex-end', alignItems: 'center' },
-  cards: { padding: theme.spacing(1), marginTop: theme.spacing(2) },
-  card: { padding: 20, height: '100%' },
-  sub: { color: theme.palette.grey[600] },
-  crumbs: { padding: theme.spacing(1, 2) },
   levelPicker: { minWidth: 160, marginRight: theme.spacing(2) },
   tableWrap: { overflowX: 'auto' },
   total: { fontWeight: 600 },
@@ -134,17 +129,8 @@ function GenerationSummaryReport() {
   ];
   const aligns = ['left', ...(showParent ? ['left'] : []), ...[...COUNTS, ...MONEY, ...STATUS].map(() => 'right')];
 
-  const cards = [
-    ['areaReport.col.households', int(totals?.households)],
-    ['areaReport.col.payees', int(totals?.payees)],
-    ['areaReport.col.generated', money(totals?.generated)],
-    ['areaReport.card.paid', formatMessageWithValues('areaReport.card.paidValue', {
-      count: int(totals?.paid), amount: money(totals?.paid_amount),
-    })],
-  ];
-
   return (
-    <div className={classes.page}>
+    <div>
       <SearcherPane
         module={MODULE_NAME}
         filterPane={<AreaReportFilters value={draft} onChange={setDraft} itemClassName={classes.item} />}
@@ -152,23 +138,16 @@ function GenerationSummaryReport() {
         refresh={() => setApplied({ ...draft })}
       />
 
-      <Grid container spacing={2} className={classes.cards}>
-        {cards.map(([label, text]) => (
-          <Grid item xs={12} sm={6} md={3} key={label}>
-            <Paper className={classes.card}>
-              <Typography variant="h6" gutterBottom>{formatMessage(label)}</Typography>
-              <Typography variant="body1">{totals ? text : '–'}</Typography>
-            </Paper>
-          </Grid>
-        ))}
-      </Grid>
-
       <Paper className={classes.paper}>
         <Grid container alignItems="center" className={classes.paperHeader}>
           <Grid item xs={6} className={classes.paperHeaderTitle}>
-            {formatMessageWithValues('areaReport.summary.heading', {
-              level: formatMessage(`areaReport.levels.${level}`), count: rows.length,
-            })}
+            {crumbs.length
+              ? formatMessageWithValues('areaReport.summary.headingIn', {
+                name: crumbs[crumbs.length - 1].name, level: formatMessage(`areaReport.levels.${level}`), count: rows.length,
+              })
+              : formatMessageWithValues('areaReport.summary.heading', {
+                level: formatMessage(`areaReport.levels.${level}`), count: rows.length,
+              })}
           </Grid>
           <Grid item xs={6} className={classes.paperHeaderAction}>
             {levelChoices.length > 1 && (
@@ -182,21 +161,13 @@ function GenerationSummaryReport() {
                 />
               </div>
             )}
+            {crumbs.length > 0 && <Button onClick={() => goTo(crumbs.length - 1)}>{formatMessage('areaReport.back')}</Button>}
             <Button color="primary" onClick={exportCsv} disabled={exporting || !rows.length}>
               {formatMessage('report.export')}
             </Button>
           </Grid>
         </Grid>
         <Divider />
-        <Breadcrumbs className={classes.crumbs}>
-          {[{ name: formatMessage('areaReport.allRegions') }, ...crumbs].map((crumb, index) => (
-            index === crumbs.length
-              ? <Typography key={crumb.uuid || 'all'} color="textPrimary">{crumb.name}</Typography>
-              : (
-                <Link key={crumb.uuid || 'all'} component="button" onClick={() => goTo(index)}>{crumb.name}</Link>
-              )
-          ))}
-        </Breadcrumbs>
         {error && <Typography className={classes.note}>{error}</Typography>}
         <ProgressOrError progress={!data && !error} />
         {data && (

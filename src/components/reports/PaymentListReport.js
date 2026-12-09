@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import {
-  Button, Divider, Grid, IconButton, Paper, TextField, Tooltip, Typography,
+  Button, Divider, Grid, IconButton, Paper, Tooltip, Typography,
 } from '@material-ui/core';
 import { makeStyles } from '@material-ui/core/styles';
 import ReceiptIcon from '@material-ui/icons/Receipt';
 import {
-  ProgressOrError, SearcherPane, SelectInput, Table, useModulesManager, useTranslations,
+  ProgressOrError, SearcherPane, SelectInput, Table, TextInput, useModulesManager, useTranslations,
 } from '@openimis/fe-core';
 
 import { MODULE_NAME } from '../../constants';
@@ -20,14 +20,12 @@ const SLIP_LIMIT = 2000;
 const STATUSES = ['PENDING', 'PROCESSED', 'UNAPPLIED', 'WITHDRAWN'];
 
 const useStyles = makeStyles((theme) => ({
-  page: theme.page,
   paper: theme.paper.paper,
   item: theme.paper.item,
   paperHeader: theme.paper.header,
   paperHeaderTitle: theme.paper.title,
   paperHeaderAction: { ...theme.paper.action, display: 'flex', justifyContent: 'flex-end', alignItems: 'center' },
   note: { color: theme.palette.text.secondary, display: 'block', padding: theme.spacing(1, 2) },
-  lines: { fontSize: '0.75rem', color: theme.palette.text.secondary, whiteSpace: 'nowrap' },
   tableWrap: { overflowX: 'auto' },
 }));
 
@@ -70,7 +68,6 @@ function PaymentListReport({ initialFilters = EMPTY_AREA_FILTERS, location = nul
   }, [key, page, pageSize]);
 
   const apply = (next) => { setPage(0); setApplied(next); };
-  const line = (side, entry) => `${side}${money(entry.amount)} ${formatMessage(`areaReport.line.${entry.key}`)}`;
 
   const exportCsv = async () => {
     setBusy(true);
@@ -97,7 +94,7 @@ function PaymentListReport({ initialFilters = EMPTY_AREA_FILTERS, location = nul
   ];
   const total = data?.total ?? 0;
 
-  const headers = ['hhid', 'representative', 'area', 'fsp', 'account', 'status', 'itemised', 'amount', 'charge', 'net', 'slip']
+  const headers = ['hhid', 'representative', 'area', 'fsp', 'account', 'status', 'amount', 'charge', 'net', 'slip']
     .map((c) => `areaReport.list.${c}`);
   const formatters = [
     (r) => r.hhid,
@@ -106,12 +103,6 @@ function PaymentListReport({ initialFilters = EMPTY_AREA_FILTERS, location = nul
     (r) => r.fsp,
     (r) => r.account,
     (r) => formatMessage(`areaReport.status.${r.status}`),
-    (r) => (
-      <div className={classes.lines}>
-        {r.payments.map((p) => <div key={p.key}>{line('+', p)}</div>)}
-        {r.deductions.map((d) => <div key={d.key}>{line('−', d)}</div>)}
-      </div>
-    ),
     (r) => money(r.amount),
     (r) => money(r.charge),
     (r) => money(r.net),
@@ -121,10 +112,10 @@ function PaymentListReport({ initialFilters = EMPTY_AREA_FILTERS, location = nul
       </Tooltip>
     )),
   ];
-  const aligns = ['left', 'left', 'left', 'left', 'left', 'left', 'left', 'right', 'right', 'right', 'right'];
+  const aligns = ['left', 'left', 'left', 'left', 'left', 'left', 'right', 'right', 'right', 'right'];
 
   return (
-    <div className={classes.page}>
+    <div>
       <SearcherPane
         module={MODULE_NAME}
         filterPane={(
@@ -148,12 +139,11 @@ function PaymentListReport({ initialFilters = EMPTY_AREA_FILTERS, location = nul
               />
             </Grid>
             <Grid item xs={12} sm={6} md={3} className={classes.item}>
-              <TextField
-                fullWidth
-                label={formatMessage('areaReport.searchHhid')}
+              <TextInput
+                module={MODULE_NAME}
+                label="areaReport.searchHhid"
                 value={draft.search}
-                onChange={(e) => setDraft({ ...draft, search: e.target.value })}
-                onKeyDown={(e) => { if (e.key === 'Enter') apply({ ...draft }); }}
+                onChange={(search) => setDraft({ ...draft, search: search || '' })}
               />
             </Grid>
           </Grid>

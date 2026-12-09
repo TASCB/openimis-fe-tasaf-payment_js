@@ -5,35 +5,22 @@ import {
   Button, Divider, Grid, Paper, Typography,
 } from '@material-ui/core';
 import { makeStyles } from '@material-ui/core/styles';
-import ArrowBackIcon from '@material-ui/icons/ArrowBack';
 import {
-  ProgressOrError, Table, formatDateFromISO, useModulesManager, useTranslations,
+  ProgressOrError, Table, TextInput, formatDateFromISO, useModulesManager, useTranslations,
 } from '@openimis/fe-core';
 
 import { MODULE_NAME } from '../constants';
 import { fetchEpaymentBeneficiaryItems } from '../actions';
-import StatusChip from '../components/StatusChip';
 
 const useStyles = makeStyles((theme) => ({
-  page: { padding: theme.spacing(2) },
-  header: {
-    display: 'flex', alignItems: 'center', gap: theme.spacing(2),
-    marginBottom: theme.spacing(2),
-  },
-  card: { padding: 20, height: '100%' },
-  cardLabel: { color: theme.palette.primary.main },
-  paper: { ...theme.paper.body, marginTop: theme.spacing(2) },
+  paper: theme.paper.paper,
+  item: theme.paper.item,
   paperHeader: theme.paper.header,
   paperHeaderTitle: theme.paper.title,
+  paperHeaderAction: { ...theme.paper.action, display: 'flex', justifyContent: 'flex-end', alignItems: 'center' },
   empty: { padding: theme.spacing(2) },
   note: { color: theme.palette.text.secondary, display: 'block' },
 }));
-
-// Status chips are monochrome: a status is a state, not an alarm. Anything needing
-// action is surfaced by the tab it sits in and by the Needs Attention KPI.
-const ITEM_STATUS_COLORS = {
-  PROCESSED: '#9e9e9e', UNAPPLIED: '#9e9e9e', PENDING: '#9e9e9e',
-};
 
 const money = (v) => (Number(v) || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
 
@@ -120,28 +107,25 @@ function EpaymentBeneficiaryPage({
   ] : [];
 
   return (
-    <div className={classes.page}>
-      <div className={classes.header}>
-        <Button startIcon={<ArrowBackIcon />} onClick={onBack}>
-          {formatMessage('beneficiary.back')}
-        </Button>
-        <Typography variant="h6">
-          {formatMessageWithValues('beneficiary.title', { name })}
-        </Typography>
-      </div>
-
-      <Grid container spacing={2}>
-        {identity.map(([label, value]) => (
-          <Grid item xs={12} sm={4} key={label}>
-            <Paper elevation={3} className={classes.card}>
-              <Typography variant="h6" gutterBottom className={classes.cardLabel}>
-                {formatMessage(label)}
-              </Typography>
-              <Typography variant="body1">{value}</Typography>
-            </Paper>
+    <div>
+      <Paper className={classes.paper}>
+        <Grid container alignItems="center" className={classes.paperHeader}>
+          <Grid item xs={8} className={classes.paperHeaderTitle}>
+            {formatMessageWithValues('beneficiary.title', { name })}
           </Grid>
-        ))}
-      </Grid>
+          <Grid item xs={4} className={classes.paperHeaderAction}>
+            <Button onClick={onBack}>{formatMessage('beneficiary.back')}</Button>
+          </Grid>
+        </Grid>
+        <Divider />
+        <Grid container>
+          {identity.map(([label, value]) => (
+            <Grid item xs={12} sm={4} key={label} className={classes.item}>
+              <TextInput module={MODULE_NAME} label={label} value={value} readOnly />
+            </Grid>
+          ))}
+        </Grid>
+      </Paper>
 
       <Paper className={classes.paper}>
         <Grid container className={classes.paperHeader}>
@@ -190,7 +174,7 @@ function EpaymentBeneficiaryPage({
           aligns={['left', 'left', 'right', 'right', 'right', 'left', 'left', 'left']}
           itemFormatters={[
             (row) => row.benefitConsumption?.code ?? '-',
-            (row) => <StatusChip label={row.status} color={ITEM_STATUS_COLORS[row.status]} />,
+            (row) => formatMessage(`areaReport.status.${row.status}`),
             (row) => money(row.netAmount ?? row.amount),
             (row) => money(row.chargeAmount),
             (row) => money(row.amount),
