@@ -27,6 +27,8 @@ import TasafPaymentsPage from './pages/TasafPaymentsPage';
 import EpaymentSummaryPage from './pages/EpaymentSummaryPage';
 import GenerationSummaryReport from './components/reports/GenerationSummaryReport';
 import PaymentListReport from './components/reports/PaymentListReport';
+import ReconciliationByAreaReport from './components/reports/ReconciliationByAreaReport';
+import SentReturnedReport from './components/reports/SentReturnedReport';
 import PaymentGenerationStepper from './components/generation/PaymentGenerationStepper';
 import { DisbursementSummaryCard, DisbursementTables } from './components/generation/DisbursementReviewPanel';
 import PaylistItemsActions, { PAYLIST_ITEMS_ACTIONS_KEY } from './components/PaylistItemsActions';
@@ -108,6 +110,8 @@ const DEFAULT_CONFIG = {
         { key: 'epaymentByFsp', label: 'reportTab.epaymentByFsp', component: EpaymentSummaryPage },
         { key: 'generationSummary', label: 'reportTab.generationSummary', component: GenerationSummaryReport },
         { key: 'paymentList', label: 'reportTab.paymentList', component: PaymentListReport },
+        { key: 'sentReturned', label: 'reportTab.sentReturned', component: SentReturnedReport },
+        { key: 'reconciliationByArea', label: 'reportTab.reconciliationByArea', component: ReconciliationByAreaReport },
       ],
     },
     {

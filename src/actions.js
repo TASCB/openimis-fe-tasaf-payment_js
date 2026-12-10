@@ -1155,6 +1155,18 @@ export function fetchGenerationSummary(filters, options) {
   return areaReport('paymentGenerationSummary', areaReportArgs(filters, options));
 }
 
+export function fetchReconciliationByArea(filters, options) {
+  return areaReport('paymentReconciliationByArea', areaReportArgs(filters, options));
+}
+
+export function fetchSentReturned(filters, { page, pageSize, exportPart } = {}) {
+  const args = [
+    ...reportFilterArgs(filters),
+    exportPart ? `export: "${exportPart}"` : `page: ${page || 0}, pageSize: ${pageSize || 25}`,
+  ].filter(Boolean).join(', ');
+  return areaReport('paymentSentReturned', args);
+}
+
 export function fetchPaymentListReport(filters, options) {
   return areaReport('paymentListReport', areaReportArgs(filters, options));
 }
