@@ -45,6 +45,8 @@ function SentReturnedReport() {
   const [applied, setApplied] = useState(EMPTY_AREA_FILTERS);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
+  const [repliesPage, setRepliesPage] = useState(0);
+  const [repliesPageSize, setRepliesPageSize] = useState(PAGE_SIZES[0]);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -55,13 +57,15 @@ function SentReturnedReport() {
     let live = true;
     setData(null);
     setError(null);
-    dispatch(fetchSentReturned(filters, { page, pageSize })).then((result) => {
+    dispatch(fetchSentReturned(filters, {
+      page, pageSize, repliesPage, repliesPageSize,
+    })).then((result) => {
       if (!live) return;
       if (!result || result.error) setError(formatMessage('areaReport.loadFailed'));
       else setData(result);
     });
     return () => { live = false; };
-  }, [JSON.stringify(filters), page, pageSize]);
+  }, [JSON.stringify(filters), page, pageSize, repliesPage, repliesPageSize]);
 
   const exportCsv = async (part) => {
     setBusy(true);
@@ -88,7 +92,7 @@ function SentReturnedReport() {
     'sentReturned.col.messageCount', 'sentReturned.col.messageAmount', 'sentReturned.col.matches',
   ];
   const formatters = [
-    (row) => (isTotal(row) ? <span className={classes.total}>{formatMessage('report.total')}</span> : row.paylist),
+    (row) => (isTotal(row) ? <span className={classes.total}>{formatMessage('sentReturned.totalAll')}</span> : row.paylist),
     (row) => row.payroll,
     (row) => (isTotal(row) ? '' : formatMessage(`paylist.status.${row.status}`)),
     ...PAIRS.flatMap(({ count, amount }) => [
@@ -118,14 +122,14 @@ function SentReturnedReport() {
       <SearcherPane
         module={MODULE_NAME}
         filterPane={<AreaReportFilters value={draft} onChange={setDraft} itemClassName={classes.item} />}
-        reset={() => { setPage(0); setDraft(EMPTY_AREA_FILTERS); setApplied(EMPTY_AREA_FILTERS); }}
-        refresh={() => { setPage(0); setApplied({ ...draft }); }}
+        reset={() => { setPage(0); setRepliesPage(0); setDraft(EMPTY_AREA_FILTERS); setApplied(EMPTY_AREA_FILTERS); }}
+        refresh={() => { setPage(0); setRepliesPage(0); setApplied({ ...draft }); }}
       />
 
       <Paper className={classes.paper}>
         <Grid container alignItems="center" className={classes.paperHeader}>
           <Grid item xs={8} className={classes.paperHeaderTitle}>
-            {formatMessageWithValues('sentReturned.heading', { count: rows.length })}
+            {formatMessageWithValues('sentReturned.heading', { count: totals?.paylists ?? 0 })}
           </Grid>
           <Grid item xs={4} className={classes.paperHeaderAction}>
             <Button color="primary" onClick={() => exportCsv('paylists')} disabled={busy || !rows.length}>
@@ -144,7 +148,13 @@ function SentReturnedReport() {
               itemFormatters={formatters}
               items={items}
               aligns={aligns}
-              withPagination={false}
+              withPagination
+              count={totals?.paylists ?? 0}
+              page={page}
+              pageSize={pageSize}
+              rowsPerPageOptions={PAGE_SIZES}
+              onChangePage={(_, p) => setPage(p)}
+              onChangeRowsPerPage={(size) => { setPageSize(Number(size)); setPage(0); }}
             />
           </div>
         )}
@@ -179,11 +189,11 @@ function SentReturnedReport() {
               items={replies.rows}
               withPagination
               count={replies.total}
-              page={page}
-              pageSize={pageSize}
+              page={repliesPage}
+              pageSize={repliesPageSize}
               rowsPerPageOptions={PAGE_SIZES}
-              onChangePage={(_, p) => setPage(p)}
-              onChangeRowsPerPage={(size) => { setPageSize(Number(size)); setPage(0); }}
+              onChangePage={(_, p) => setRepliesPage(p)}
+              onChangeRowsPerPage={(size) => { setRepliesPageSize(Number(size)); setRepliesPage(0); }}
             />
           </div>
           <Typography variant="caption" className={classes.note}>

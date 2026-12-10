@@ -1560,6 +1560,7 @@
   "tasafPayment.areaReport.col.notReported": "Not reported",
   "tasafPayment.areaReport.col.notReportedAmount": "Not reported (TZS)",
   "tasafPayment.sentReturned.heading": "Paylists sent ({count})",
+  "tasafPayment.sentReturned.totalAll": "Total, all pages",
   "tasafPayment.sentReturned.hint": "Message: the total in the last message sent to MUSE.",
   "tasafPayment.sentReturned.mismatched": "{count} paylist(s) differ from the message sent to MUSE.",
   "tasafPayment.sentReturned.col.paylist": "Paylist",

@@ -1159,11 +1159,16 @@ export function fetchReconciliationByArea(filters, options) {
   return areaReport('paymentReconciliationByArea', areaReportArgs(filters, options));
 }
 
-export function fetchSentReturned(filters, { page, pageSize, exportPart } = {}) {
+export function fetchSentReturned(filters, {
+  page, pageSize, repliesPage, repliesPageSize, exportPart,
+} = {}) {
   const args = [
     ...reportFilterArgs(filters),
-    exportPart ? `export: "${exportPart}"` : `page: ${page || 0}, pageSize: ${pageSize || 25}`,
-  ].filter(Boolean).join(', ');
+    exportPart ? `export: "${exportPart}"` : [
+      `page: ${page || 0}`, `pageSize: ${pageSize || 25}`,
+      `repliesPage: ${repliesPage || 0}`, `repliesPageSize: ${repliesPageSize || 25}`,
+    ].join(', '),
+  ].join(', ');
   return areaReport('paymentSentReturned', args);
 }
 
