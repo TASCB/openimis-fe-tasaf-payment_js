@@ -14,6 +14,7 @@ import {
   useHistory,
   useModulesManager,
   useTranslations,
+  coreAlert,
   coreConfirm,
   clearConfirm,
   journalize,
@@ -123,6 +124,7 @@ function PaylistDetailPage({
   downloadExport,
   paylistExport,
   fetchingPaylistExport,
+  errorPaylistExport,
   submittingMutation,
   mutation,
   coreConfirm,
@@ -187,13 +189,16 @@ function PaylistDetailPage({
     exportPaylistItems(paylistUuid, itemParamsRef.current.map(toExportArg).filter(Boolean));
   };
 
-  const exportData = paylistExport?.uuid === paylistUuid ? paylistExport : null;
+  const exportData = paylistExport?.uuid === paylistUuid && !errorPaylistExport ? paylistExport : null;
   useEffect(() => {
-    if (exportRequested && exportData) {
+    if (exportRequested && errorPaylistExport) {
+      setExportRequested(false);
+      coreAlert(formatMessage('paylist.pdf.unavailable'), errorPaylistExport.detail || errorPaylistExport.message);
+    } else if (exportRequested && exportData) {
       setExportRequested(false);
       exportPaylistPdf(buildPaylistPdfPayload(exportData));
     }
-  }, [exportRequested, exportData]);
+  }, [exportRequested, exportData, errorPaylistExport]);
 
   const paylist = paylistHeader?.uuid === paylistUuid ? paylistHeader : null;
   const status = paylist?.status;
@@ -474,6 +479,7 @@ const mapStateToProps = (state) => ({
   fetchingPaylistItemsExport: state.tasafPayment.fetchingPaylistItemsExport,
   paylistExport: state.tasafPayment.paylistExport,
   fetchingPaylistExport: state.tasafPayment.fetchingPaylistExport,
+  errorPaylistExport: state.tasafPayment.errorPaylistExport,
   fetchingMusePreview: state.tasafPayment.fetchingMusePreview,
   musePreview: state.tasafPayment.musePreview,
   errorMusePreview: state.tasafPayment.errorMusePreview,
@@ -487,7 +493,7 @@ const mapDispatchToProps = (dispatch) => bindActionCreators(
     fetchPaylistItems, approvePaylist, submitPaylist, moveRejectedToCaseManagement, fetchPaylistHeader,
     fetchPaylistForExport, fetchMusePaylistPreview, fetchPaylistMuseLog, fetchPaylistFspOptions, exportPaylistItems, downloadExport,
     fetchPaylistBenefitBreakdown, exportPaylistBenefitBreakdown,
-    journalize, coreConfirm, clearConfirm,
+    journalize, coreAlert, coreConfirm, clearConfirm,
   },
   dispatch,
 );

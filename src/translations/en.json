@@ -1494,6 +1494,7 @@
   "tasafPayment.areaReport.loadFailed": "Could not load the report.",
   "tasafPayment.areaReport.exportFailed": "Could not export the report.",
   "tasafPayment.areaReport.slipsFailed": "Could not build the payment slips.",
+  "tasafPayment.paylist.pdf.unavailable": "Paylist PDF not available",
   "tasafPayment.areaReport.level.region": "Region",
   "tasafPayment.areaReport.level.district": "PAA",
   "tasafPayment.areaReport.level.ward": "Ward",
