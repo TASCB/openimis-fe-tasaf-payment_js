@@ -39,6 +39,7 @@ import PreAuditCompliance from '../components/preAudit/PreAuditCompliance';
 import PreAuditDuplicates from '../components/preAudit/PreAuditDuplicates';
 import { FilterExtrasProvider, withFilterExtras } from '../utils/filterExtras';
 import { defaultPageStyles } from '../utils/styles';
+import { locationPk } from '../utils/location';
 
 const VERIFIED_FILTER = `verificationStatus: ${VERIFICATION_STATUS.VERIFIED}`;
 
@@ -99,7 +100,7 @@ function PreAuditPage({
   const [location, setLocation] = useState(null);
   const [paymentWindow, setPaymentWindow] = useState(null);
   const [windowLocation, setWindowLocation] = useState(null);
-  const windowLocationId = windowLocation?.id ?? null;
+  const windowLocationId = locationPk(windowLocation);
   const [activeTab, setActiveTab] = useState(PRE_AUDIT_TAB_OVERVIEW);
   const isSelected = (tab) => tab === activeTab;
   const tabStyle = (tab) => (isSelected(tab) ? classes.selectedTab : classes.unselectedTab);
@@ -138,7 +139,7 @@ function PreAuditPage({
     }
     if (batchPending && confirmed) {
       runBatchPreAudit(
-        location ? { locationId: location.id, rerun: true } : { allHouseholds: true, rerun: true },
+        location ? { locationId: locationPk(location), rerun: true } : { allHouseholds: true, rerun: true },
         formatMessageWithValues('mutation.runBatchPreAuditLabel', {
           location: location?.name ?? formatMessage('preAudit.allHouseholds'),
         }),

@@ -10,6 +10,7 @@ import {
 import PaaLocationFilter from './PaaLocationFilter';
 import { MODULE_NAME, PAYLIST_ITEM_STATUS_LIST, DEFAULT_DEBOUNCE_TIME } from '../constants';
 import { defaultFilterStyles } from '../utils/styles';
+import { locationPk } from '../utils/location';
 
 // Text keys are the paylistItem query's own arguments (schema.resolve_paylist_item).
 const TEXT_FILTERS = [
@@ -82,7 +83,7 @@ function PaylistItemFilter({
           onChange={(loc) => {
             onChangeLocation(loc);
             onChangeFilters([
-              { id: 'locationId', value: loc?.id ?? null, filter: loc?.id ? `locationId: ${loc.id}` : '' },
+              { id: 'locationId', value: locationPk(loc), filter: locationPk(loc) ? `locationId: ${locationPk(loc)}` : '' },
             ]);
           }}
         />

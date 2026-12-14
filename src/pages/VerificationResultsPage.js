@@ -19,6 +19,7 @@ import {
   coreConfirm,
   clearConfirm,
   journalize,
+  useGraphqlQuery,
 } from '@openimis/fe-core';
 
 import {
@@ -52,7 +53,7 @@ import { ACTION_TYPE } from '../reducer';
 import VerificationPayloadDialog from '../components/VerificationPayloadDialog';
 import VerificationReviewDialog from '../components/VerificationReviewDialog';
 import VerificationOutcomeDialog from '../components/VerificationOutcomeDialog';
-import { matchReasonText } from '../utils/verification';
+import { matchReasonText, reviewReasonText } from '../utils/verification';
 import PaymentAccountFilter from '../components/PaymentAccountFilter';
 import { FilterExtrasProvider, withFilterExtras } from '../utils/filterExtras';
 import StatusBadge from '../components/StatusBadge';
@@ -136,6 +137,8 @@ function VerificationResultsPage({
   const [activeTab, setActiveTab] = useState(() => URL_TABS[urlParams.get('verification')] || TAB_PENDING);
   const [requestChannel, setRequestChannel] = useState(() => (urlParams.get('channel') || '').toUpperCase() || null);
   const [outcome, setOutcome] = useState(null);
+  const { data: routeData } = useGraphqlQuery('query VerificationRoute { verificationRoute }', {});
+  const system = routeData?.verificationRoute === 'TIPS' ? 'TIPS' : 'GePG';
   const [selectionNote, setSelectionNote] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
   const [location, setLocation] = useState(null);
@@ -193,7 +196,7 @@ function VerificationResultsPage({
     if (type === 'send' || type === 'resend' || type === 'recheck') {
       coreConfirm(
         formatMessage(`verificationResults.${type}.confirm.title`),
-        formatMessageWithValues(`verificationResults.${type}.confirm.message`, { count }),
+        formatMessageWithValues(`verificationResults.${type}.confirm.message`, { count, system }),
       );
     } else if (type === 'batch' || type === 'recheckBatch') {
       coreConfirm(
@@ -201,6 +204,7 @@ function VerificationResultsPage({
         formatMessageWithValues(`verificationResults.${type}.confirm.message`, {
           count: paymentAccountsTotalCount ?? 0,
           filters: describeBatchFilters(),
+          system,
         }),
       );
     } else if (type === 'approve' || type === 'reject') {
@@ -217,7 +221,7 @@ function VerificationResultsPage({
       const { type, accounts } = pendingAction;
       const uuids = accounts.map((a) => a.uuid);
       if (type === 'send' || type === 'resend') {
-        runVerification(uuids, formatMessageWithValues('mutation.runVerificationLabel', { count: uuids.length }));
+        runVerification(uuids, formatMessageWithValues('mutation.runVerificationLabel', { count: uuids.length, system }));
       } else if (type === 'recheck') {
         runVerification(uuids, formatMessageWithValues('mutation.recheckLabel', { count: uuids.length }), true);
       } else if (type === 'batch' && hasBatchFilter) {
@@ -298,7 +302,7 @@ function VerificationResultsPage({
     (row) => latest(row).returnedName || '-',
     (row) => (latest(row).matchScore != null ? `${latest(row).matchScore}%` : '-'),
     (row) => (activeTab === TAB_FAILED ? failedReason(row)
-      : matchReasonText(latest(row), formatMessage, formatMessageWithValues) || row.lastFailureReason || '-'),
+      : reviewReasonText(row, formatMessage, formatMessageWithValues) || '-'),
   ];
 
   const headers = () => [

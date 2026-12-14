@@ -775,6 +775,10 @@ export function fetchDisbursementPayees(disbursementId, params = []) {
   return graphql(payload, ACTION_TYPE.DISBURSEMENT_PAYEES);
 }
 
+export function fetchDisbursementFlagged(disbursementId) {
+  return graphql(`{ disbursementFlaggedPayees(disbursementId: "${disbursementId}") }`, ACTION_TYPE.DISBURSEMENT_FLAGGED);
+}
+
 export function runDisbursementAction(kind, disbursementId, clientMutationLabel, { reason, itemUuids } = {}) {
   const parts = [`disbursementId: "${disbursementId}"`];
   if (reason) parts.push(`reason: "${formatGQLString(reason)}"`);

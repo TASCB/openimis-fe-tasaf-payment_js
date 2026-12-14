@@ -13,6 +13,7 @@ import {
 
 import PaaLocationFilter from './PaaLocationFilter';
 import VerificationTabs from './VerificationTabs';
+import { locationPk } from '../utils/location';
 import {
   MODULE_NAME,
   FSP_TYPE_LIST,
@@ -150,7 +151,7 @@ function PaymentAccountFilter({
             onChange={(loc) => {
               onChangeLocation?.(loc);
               onChangeFilters([
-                { id: 'locationId', value: loc?.id ?? null, filter: loc?.id ? `locationId: ${loc.id}` : '' },
+                { id: 'locationId', value: locationPk(loc), filter: locationPk(loc) ? `locationId: ${locationPk(loc)}` : '' },
               ]);
             }}
           />

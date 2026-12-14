@@ -11,7 +11,7 @@ import {
 } from '@openimis/fe-tasaf_common';
 
 import { MODULE_NAME } from '../constants';
-import { matchReasonText } from '../utils/verification';
+import { museRejection, reviewReasonText } from '../utils/verification';
 
 const useStyles = makeStyles((theme) => ({
   identity: { alignItems: 'center', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 10 },
@@ -28,6 +28,7 @@ const useStyles = makeStyles((theme) => ({
   attempts: { width: '100%', borderCollapse: 'collapse', fontSize: 13 },
   cell: { padding: '6px 8px', borderBottom: `1px solid ${PREVIEW_BORDER}`, textAlign: 'left', verticalAlign: 'top' },
   error: { color: theme.palette.error.main, fontSize: 13, marginRight: 'auto' },
+  note: { marginTop: 18, fontSize: 13, color: PREVIEW_MUTED },
 }));
 
 function VerificationReviewDialog({ account, onClose, onDecide, canDecide }) {
@@ -46,7 +47,8 @@ function VerificationReviewDialog({ account, onClose, onDecide, canDecide }) {
   const attempts = a.verificationAttempts || [];
   const latest = attempts[0] || {};
   const fmtDate = (v) => (v ? formatDateFromISO(modulesManager, intl, toDisplayTime(v)) : null);
-  const reason = matchReasonText(latest, formatMessage, formatMessageWithValues) || a.lastFailureReason;
+  const rejected = museRejection(a);
+  const reason = reviewReasonText(a, formatMessage, formatMessageWithValues);
 
   const decide = async (approved) => {
     setBusy(true);
@@ -110,16 +112,20 @@ function VerificationReviewDialog({ account, onClose, onDecide, canDecide }) {
         </div>
         <div className={classes.nameBox}>
           <div className={classes.nameLabel}>{formatMessage('review.returnedName')}</div>
-          <div className={classes.nameValue}>{latest.returnedName || '—'}</div>
+          <div className={classes.nameValue}>{(!rejected && latest.returnedName) || '—'}</div>
         </div>
       </div>
       <div className={p.grid}>
         <PreviewField
           label={formatMessage('review.score')}
-          value={latest.matchScore != null ? `${latest.matchScore}%` : null}
+          value={!rejected && latest.matchScore != null ? `${latest.matchScore}%` : null}
         />
         <PreviewField label={formatMessage('review.reason')} value={reason} />
       </div>
+
+      {!canDecide && (
+        <div className={classes.note}>{formatMessage('review.approverDecides')}</div>
+      )}
 
       {attempts.length > 1 && (
         <div style={{ marginTop: 22 }}>

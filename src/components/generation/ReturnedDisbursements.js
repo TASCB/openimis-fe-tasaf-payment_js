@@ -10,7 +10,9 @@ import {
 } from '@openimis/fe-core';
 
 import { MODULE_NAME } from '../../constants';
-import { fetchDisbursementPayees, fetchReturnedDisbursements, runDisbursementAction } from '../../actions';
+import {
+  fetchDisbursementFlagged, fetchDisbursementPayees, fetchReturnedDisbursements, runDisbursementAction,
+} from '../../actions';
 import { mutationErrorText } from '../../utils/errors';
 
 const MUTATION_SUCCESS = 2;
@@ -47,6 +49,22 @@ function ActionDialog({ action, disbursement, onClose, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const removing = action === 'removeDisbursementPayees';
+  const resubmitting = action === 'resubmitDisbursement';
+  const [flagged, setFlagged] = useState(null);
+  const [picked, setPicked] = useState([]);
+
+  // Flagged payees (named by the signer, repeated household, shared account) start ticked.
+  useEffect(() => {
+    if (!removing && !resubmitting) return;
+    dispatch(fetchDisbursementFlagged(disbursement.uuid)).then((r) => {
+      const list = parse(r?.payload?.data?.disbursementFlaggedPayees) || [];
+      setFlagged(list);
+      setPicked(list.map((f) => f.uuid));
+      if (removing) setChosen((c) => [...new Set([...c, ...list.map((f) => f.uuid)])]);
+    });
+  }, []);
+  const togglePicked = (uuid) => setPicked((c) => (c.includes(uuid) ? c.filter((x) => x !== uuid) : [...c, uuid]));
+  const signerComment = disbursement.returned?.comment || '';
 
   const search = async () => {
     setPayees(null);
@@ -64,16 +82,18 @@ function ActionDialog({ action, disbursement, onClose, onDone }) {
   };
   useEffect(() => { if (removing) search(); }, [removing]);
 
-  const needsReason = action !== 'resubmitDisbursement';
-  const ready = !busy && (!needsReason || reason.trim()) && (!removing || chosen.length);
+  const needsReason = !resubmitting;
+  const ready = !busy && (!needsReason || reason.trim()) && (!removing || chosen.length)
+    && (!resubmitting || flagged !== null);
 
   const submit = async () => {
     setBusy(true);
     setError(null);
     const label = formatMessageWithValues(`disbursement.returned.mutation.${action}`, { code: disbursement.code });
+    const dropping = resubmitting && picked.length ? picked : null;
     const log = await dispatch(runDisbursementAction(action, disbursement.uuid, label, {
-      reason: needsReason ? reason.trim() : undefined,
-      itemUuids: removing ? chosen : undefined,
+      reason: needsReason ? reason.trim() : (dropping ? signerComment || formatMessage('disbursement.returned.flagged.reason') : undefined),
+      itemUuids: removing ? chosen : (dropping || undefined),
     }));
     setBusy(false);
     if (log?.status === MUTATION_SUCCESS) {
@@ -135,8 +155,40 @@ function ActionDialog({ action, disbursement, onClose, onDone }) {
             )}
           </>
         )}
-        {action === 'resubmitDisbursement' && (
-          <Typography variant="body2">{formatMessage('disbursement.returned.resubmitText')}</Typography>
+        {removing && !!flagged?.length && (
+          <Typography variant="body2" color="textSecondary">
+            {formatMessageWithValues('disbursement.returned.flagged.preselected', { count: flagged.length })}
+          </Typography>
+        )}
+        {resubmitting && (
+          <>
+            <ProgressOrError progress={flagged === null} />
+            {flagged !== null && !flagged.length && (
+              <Typography variant="body2">{formatMessage('disbursement.returned.resubmitText')}</Typography>
+            )}
+            {!!flagged?.length && (
+              <>
+                <Typography variant="body2">
+                  {formatMessageWithValues('disbursement.returned.flagged.text', { count: flagged.length })}
+                </Typography>
+                <div className={classes.tableWrap}>
+                  <Table
+                    module={MODULE_NAME}
+                    headers={['', 'disbursement.returned.col.hhid', 'disbursement.returned.col.account',
+                      'disbursement.returned.col.amount', 'disbursement.returned.col.why']}
+                    itemFormatters={[
+                      (f) => <Checkbox size="small" checked={picked.includes(f.uuid)} onChange={() => togglePicked(f.uuid)} />,
+                      (f) => f.hhid,
+                      (f) => `${f.account} ${f.fsp || ''}`.trim(),
+                      (f) => money(f.amount),
+                      (f) => f.reasons.map((r) => formatMessage(`disbursement.returned.flagged.${r}`)).join('; '),
+                    ]}
+                    items={flagged}
+                  />
+                </div>
+              </>
+            )}
+          </>
         )}
         {needsReason && (
           <TextField
@@ -153,7 +205,9 @@ function ActionDialog({ action, disbursement, onClose, onDone }) {
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>{formatMessage('disbursement.returned.close')}</Button>
         <Button color="primary" variant="contained" onClick={submit} disabled={!ready}>
-          {formatMessage(`disbursement.returned.confirm.${action}`)}
+          {resubmitting && picked.length
+            ? formatMessageWithValues('disbursement.returned.confirm.removeAndResubmit', { count: picked.length })
+            : formatMessage(`disbursement.returned.confirm.${action}`)}
         </Button>
       </DialogActions>
     </Dialog>

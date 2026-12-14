@@ -45,6 +45,11 @@ function VerificationOutcomeDialog({ outcome, onClose, onOpenRequests }) {
             {!!outcome.refused && row('refused', outcome.refused, { requests: outcome.refused_batches ?? 0 })}
             {!!outcome.withdrawn && row('withdrawn', outcome.withdrawn)}
             {!!outcome.skipped && row(tips ? 'skippedTips' : 'skipped', outcome.skipped)}
+            {!!outcome.references?.length && (
+              <Typography variant="body2" className={classes.note}>
+                {formatMessageWithValues('verificationOutcome.references', { references: outcome.references.join(', ') })}
+              </Typography>
+            )}
             {!!outcome.error && (
               <Typography variant="body2" className={classes.error}>{outcome.error}</Typography>
             )}

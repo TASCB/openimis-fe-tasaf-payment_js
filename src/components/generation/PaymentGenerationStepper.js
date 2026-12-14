@@ -6,15 +6,17 @@ import { bindActionCreators } from 'redux';
 
 import {
   Box, Grid, Button, Typography, Divider, LinearProgress,
-  Stepper, Step, StepButton,
+  Stepper, Step, StepButton, Radio, Collapse,
+  Table, TableHead, TableBody, TableRow, TableCell,
 } from '@material-ui/core';
 import { makeStyles } from '@material-ui/styles';
 import { alpha } from '@material-ui/core/styles/colorManipulator';
 import PlaylistAddIcon from '@material-ui/icons/PlaylistAdd';
+import ExpandMoreIcon from '@material-ui/icons/ExpandMore';
+import ExpandLessIcon from '@material-ui/icons/ExpandLess';
 
 import {
   Block,
-  SelectInput,
   ProgressOrError,
   useModulesManager,
   useTranslations,
@@ -59,6 +61,9 @@ const useStyles = makeStyles((theme) => ({
   reasonRow: { display: 'flex', justifyContent: 'space-between', maxWidth: 520, padding: theme.spacing(0.5, 0) },
   reasonHint: { color: theme.palette.text.secondary, fontSize: '0.8rem' },
   infoLine: { color: theme.palette.grey[600], fontSize: '0.8125rem', marginTop: theme.spacing(2) },
+  payrollRow: { cursor: 'pointer' },
+  numberCell: { textAlign: 'right', whiteSpace: 'nowrap' },
+  notReady: { marginTop: theme.spacing(2) },
 }));
 
 // Households nobody will pay until someone fixes their account, vs. ones simply not in this batch.
@@ -86,6 +91,7 @@ function PaymentGenerationStepper({
   const [payrollUuid, setPayrollUuid] = useState(null);
   const [payrolls, setPayrolls] = useState(null);
   const [payrollsError, setPayrollsError] = useState(null);
+  const [showWaiting, setShowWaiting] = useState(false);
 
   const loadPayrolls = () => {
     setPayrolls(null);
@@ -147,18 +153,11 @@ function PaymentGenerationStepper({
     );
   };
 
-  const payrollName = (p) => (p.payment_cycle_code ? `${p.name} — ${p.payment_cycle_code}` : p.name);
+  // The window often carries the payroll's own name; show it only when it adds something.
+  const windowOf = (p) => (p.payment_cycle_code && p.payment_cycle_code !== p.name ? p.payment_cycle_code : '-');
   const ready = (payrolls || []).filter((p) => p.ready > 0);
   const waiting = (payrolls || []).filter((p) => !p.ready);
-  const payrollOptions = [
-    { value: null, label: formatMessage('generation.payroll.placeholder') },
-    ...ready.map((p) => ({
-      value: p.id,
-      label: formatMessageWithValues('generation.payroll.option', {
-        name: payrollName(p), count: p.payees_left, ready: p.ready,
-      }),
-    })),
-  ];
+  const count = (v) => Number(v || 0).toLocaleString();
 
   const channels = (generationPreview?.channels || []).filter((c) => c.included > 0);
 
@@ -189,25 +188,71 @@ function PaymentGenerationStepper({
               <Typography variant="body2" color="textSecondary">{formatMessage('generation.payroll.none')}</Typography>
             )}
             {!!ready.length && (
-              <Grid container spacing={2}>
-                <Grid item xs={12} sm={8}>
-                  <SelectInput
-                    module={MODULE_NAME}
-                    label="generation.payroll"
-                    required
-                    options={payrollOptions}
-                    value={payrollUuid}
-                    onChange={setPayrollUuid}
-                  />
-                </Grid>
-              </Grid>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell padding="checkbox" />
+                    <TableCell>{formatMessage('generation.payroll.col.payroll')}</TableCell>
+                    <TableCell>{formatMessage('generation.payroll.col.window')}</TableCell>
+                    <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.ready')}</TableCell>
+                    <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.left')}</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {ready.map((p) => (
+                    <TableRow
+                      key={p.id}
+                      hover
+                      selected={p.id === payrollUuid}
+                      className={classes.payrollRow}
+                      onClick={() => setPayrollUuid(p.id)}
+                    >
+                      <TableCell padding="checkbox">
+                        <Radio color="primary" size="small" checked={p.id === payrollUuid} />
+                      </TableCell>
+                      <TableCell>{p.name}</TableCell>
+                      <TableCell>{windowOf(p)}</TableCell>
+                      <TableCell className={classes.numberCell}>{count(p.ready)}</TableCell>
+                      <TableCell className={classes.numberCell}>{count(p.payees_left)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             )}
             {!!waiting.length && (
-              <Typography className={classes.infoLine}>
-                {formatMessageWithValues('generation.payroll.waiting', {
-                  payrolls: waiting.map((p) => `${payrollName(p)} (${p.payees_left})`).join(', '),
-                })}
-              </Typography>
+              <div className={classes.notReady}>
+                <Button
+                  size="small"
+                  color="primary"
+                  onClick={() => setShowWaiting((v) => !v)}
+                  endIcon={showWaiting ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                >
+                  {formatMessageWithValues('generation.payroll.notReady', { count: waiting.length })}
+                </Button>
+                <Collapse in={showWaiting}>
+                  <Typography variant="body2" color="textSecondary">
+                    {formatMessage('generation.payroll.waiting')}
+                  </Typography>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>{formatMessage('generation.payroll.col.payroll')}</TableCell>
+                        <TableCell>{formatMessage('generation.payroll.col.window')}</TableCell>
+                        <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.left')}</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {waiting.map((p) => (
+                        <TableRow key={p.id}>
+                          <TableCell>{p.name}</TableCell>
+                          <TableCell>{windowOf(p)}</TableCell>
+                          <TableCell className={classes.numberCell}>{count(p.payees_left)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </Collapse>
+              </div>
             )}
           </Block>
         )}

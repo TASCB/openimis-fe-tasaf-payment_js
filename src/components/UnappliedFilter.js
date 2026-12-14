@@ -11,6 +11,7 @@ import { MODULE_NAME, DEFAULT_DEBOUNCE_TIME, RETURN_RESOLUTIONS } from '../const
 import { defaultFilterStyles } from '../utils/styles';
 import PaaLocationFilter from './PaaLocationFilter';
 import { cycleUuid } from './preAudit/cycleUuid';
+import { locationPk } from '../utils/location';
 
 const TEXT_FILTERS = [
   ['hhid', 'filter.hhid'],
@@ -92,7 +93,7 @@ function UnappliedFilter({ classes, filters, onChangeFilters }) {
           onChange={(loc) => {
             setLocation(loc);
             onChangeFilters([{
-              id: 'locationId', value: loc?.id ?? null, location: loc, filter: loc?.id ? `locationId: ${loc.id}` : '',
+              id: 'locationId', value: locationPk(loc), location: loc, filter: locationPk(loc) ? `locationId: ${locationPk(loc)}` : '',
             }]);
           }}
         />
