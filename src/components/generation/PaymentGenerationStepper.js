@@ -194,8 +194,10 @@ function PaymentGenerationStepper({
                     <TableCell padding="checkbox" />
                     <TableCell>{formatMessage('generation.payroll.col.payroll')}</TableCell>
                     <TableCell>{formatMessage('generation.payroll.col.window')}</TableCell>
+                    <TableCell>{formatMessage('generation.payroll.col.channel')}</TableCell>
                     <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.ready')}</TableCell>
                     <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.left')}</TableCell>
+                    <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.amount')}</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -212,8 +214,10 @@ function PaymentGenerationStepper({
                       </TableCell>
                       <TableCell>{p.name}</TableCell>
                       <TableCell>{windowOf(p)}</TableCell>
+                      <TableCell>{p.channel || '-'}</TableCell>
                       <TableCell className={classes.numberCell}>{count(p.ready)}</TableCell>
                       <TableCell className={classes.numberCell}>{count(p.payees_left)}</TableCell>
+                      <TableCell className={classes.numberCell}>{count(p.amount_left)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -238,7 +242,9 @@ function PaymentGenerationStepper({
                       <TableRow>
                         <TableCell>{formatMessage('generation.payroll.col.payroll')}</TableCell>
                         <TableCell>{formatMessage('generation.payroll.col.window')}</TableCell>
+                        <TableCell>{formatMessage('generation.payroll.col.channel')}</TableCell>
                         <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.left')}</TableCell>
+                        <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.amount')}</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -246,7 +252,9 @@ function PaymentGenerationStepper({
                         <TableRow key={p.id}>
                           <TableCell>{p.name}</TableCell>
                           <TableCell>{windowOf(p)}</TableCell>
+                          <TableCell>{p.channel || '-'}</TableCell>
                           <TableCell className={classes.numberCell}>{count(p.payees_left)}</TableCell>
+                          <TableCell className={classes.numberCell}>{count(p.amount_left)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

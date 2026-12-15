@@ -627,6 +627,7 @@ export function runBatchPreAudit(filters, clientMutationLabel) {
   if (filters.locationId) parts.push(`locationId: ${filters.locationId}`);
   if (filters.rerun !== undefined) parts.push(`rerun: ${filters.rerun}`);
   if (filters.allHouseholds) parts.push('allHouseholds: true');
+  if (filters.paymentCycleId) parts.push(`paymentCycleId: "${filters.paymentCycleId}"`);
   const mutation = formatMutation('runBatchPreAudit', parts.join(', '), clientMutationLabel);
   return graphql(
     mutation.payload,

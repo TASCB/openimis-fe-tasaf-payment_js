@@ -40,6 +40,7 @@ import PreAuditDuplicates from '../components/preAudit/PreAuditDuplicates';
 import { FilterExtrasProvider, withFilterExtras } from '../utils/filterExtras';
 import { defaultPageStyles } from '../utils/styles';
 import { locationPk } from '../utils/location';
+import { cycleUuid } from '../components/preAudit/cycleUuid';
 
 const VERIFIED_FILTER = `verificationStatus: ${VERIFICATION_STATUS.VERIFIED}`;
 
@@ -101,6 +102,8 @@ function PreAuditPage({
   const [paymentWindow, setPaymentWindow] = useState(null);
   const [windowLocation, setWindowLocation] = useState(null);
   const windowLocationId = locationPk(windowLocation);
+  const windowId = cycleUuid(paymentWindow);
+  const batchScope = [windowId && (paymentWindow.code || paymentWindow.name), location?.name].filter(Boolean).join(' · ');
   const [activeTab, setActiveTab] = useState(PRE_AUDIT_TAB_OVERVIEW);
   const isSelected = (tab) => tab === activeTab;
   const tabStyle = (tab) => (isSelected(tab) ? classes.selectedTab : classes.unselectedTab);
@@ -120,9 +123,9 @@ function PreAuditPage({
     if (batchPending) {
       coreConfirm(
         formatMessage('preAudit.batch.confirm.title'),
-        location
-          ? formatMessageWithValues('preAudit.batch.confirm.message', {
-            location: location.name,
+        batchScope
+          ? formatMessageWithValues(windowId ? 'preAudit.batch.confirm.messageWindow' : 'preAudit.batch.confirm.message', {
+            location: batchScope,
           })
           : formatMessage('preAudit.batch.confirm.messageAll'),
       );
@@ -139,9 +142,11 @@ function PreAuditPage({
     }
     if (batchPending && confirmed) {
       runBatchPreAudit(
-        location ? { locationId: locationPk(location), rerun: true } : { allHouseholds: true, rerun: true },
+        batchScope
+          ? { locationId: locationPk(location), paymentCycleId: windowId, rerun: true }
+          : { allHouseholds: true, rerun: true },
         formatMessageWithValues('mutation.runBatchPreAuditLabel', {
-          location: location?.name ?? formatMessage('preAudit.allHouseholds'),
+          location: batchScope || formatMessage('preAudit.allHouseholds'),
         }),
       );
       setBatchPending(false);
@@ -196,8 +201,8 @@ function PreAuditPage({
   }];
   const searcherActions = [
     {
-      label: location
-        ? formatMessageWithValues('button.preAuditAreaNamed', { location: location.name })
+      label: batchScope
+        ? formatMessageWithValues('button.preAuditAreaNamed', { location: batchScope })
         : formatMessage('button.preAuditAll'),
       icon: <DoneAllIcon />,
       onClick: () => setBatchPending(true),
