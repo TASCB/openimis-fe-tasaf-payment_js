@@ -4,7 +4,7 @@ import { bindActionCreators } from 'redux';
 
 import { makeStyles } from '@material-ui/styles';
 import {
-  Button, Link, Paper, Typography,
+  Button, Link, Paper, Radio, Typography,
 } from '@material-ui/core';
 import VerifiedUserIcon from '@material-ui/icons/VerifiedUser';
 import CodeIcon from '@material-ui/icons/Code';
@@ -140,6 +140,9 @@ function VerificationResultsPage({
   const { data: routeData } = useGraphqlQuery('query VerificationRoute { verificationRoute }', {});
   const system = routeData?.verificationRoute === 'TIPS' ? 'TIPS' : 'GePG';
   const [selectionNote, setSelectionNote] = useState(null);
+  // fe-core's Searcher keeps the selection to itself; it passes it to rowHighlighted just before each row's
+  // cells are drawn, so the bullet reads it there.
+  const selectedIds = useRef(new Set());
   const [pendingAction, setPendingAction] = useState(null);
   const [location, setLocation] = useState(null);
   const [batchFilters, setBatchFilters] = useState({});
@@ -439,6 +442,16 @@ function VerificationResultsPage({
   if (showsNames) { tableHeaders = nameHeaders; tableFormatters = nameFormatters; }
   else if (isPending) { tableHeaders = pendingHeaders; tableFormatters = pendingFormatters; }
   else if (isSuccess) { tableHeaders = successHeaders; tableFormatters = successFormatters; }
+  if (selectionActions.length) {
+    // A bullet per row, as on the Generate stepper, on every tab where rows can be selected.
+    const baseHeaders = tableHeaders;
+    const baseFormatters = tableFormatters;
+    const bullet = (row) => (
+      <Radio color="primary" size="small" checked={selectedIds.current.has(row.id)} tabIndex={-1} />
+    );
+    tableHeaders = (...args) => ['', ...baseHeaders(...args)];
+    tableFormatters = (...args) => [bullet, ...baseFormatters(...args)];
+  }
 
   const verificationTabs = {
     activeTab,
@@ -505,6 +518,10 @@ function VerificationResultsPage({
           onDoubleClick={isReview ? (row) => setReviewed(row)
             : (activeTab === TAB_FAILED && canOpenCorrection ? openCorrection : undefined)}
           withSelection="multiple"
+          rowHighlighted={(selection) => {
+            selectedIds.current = new Set((selection || []).map((r) => r.id));
+            return false;
+          }}
           actions={selectionActions}
           enableActionButtons
           searcherActions={searcherActions}
