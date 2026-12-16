@@ -636,16 +636,6 @@ export function runBatchPreAudit(filters, clientMutationLabel) {
   );
 }
 
-export function runPreAudit(accountUuids, clientMutationLabel) {
-  const ids = accountUuids.map((id) => `"${id}"`).join(', ');
-  const mutation = formatMutation('runPreAudit', `accountUuids: [${ids}]`, clientMutationLabel);
-  return graphql(
-    mutation.payload,
-    [REQUEST(ACTION_TYPE.MUTATION), SUCCESS(ACTION_TYPE.RUN_PRE_AUDIT), ERROR(ACTION_TYPE.MUTATION)],
-    { actionType: ACTION_TYPE.RUN_PRE_AUDIT, clientMutationId: mutation.clientMutationId, clientMutationLabel },
-  );
-}
-
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
 export function fetchMusePaylistPreview(paylistUuid, sampleRows = 20) {
@@ -727,6 +717,28 @@ async function waitForMutationLog(dispatch, clientMutationId) {
     await sleep(Math.min(250 * (attempt + 1), 2000));
   }
   return null;
+}
+
+// Resolves once the run has finished, with { error } or the run's { passed, failed } counts.
+export function runPreAudit(accountUuids, clientMutationLabel) {
+  const ids = accountUuids.map((id) => `"${id}"`).join(', ');
+  const mutation = formatMutation('runPreAudit', `accountUuids: [${ids}]`, clientMutationLabel);
+  return async (dispatch) => {
+    const sent = await dispatch(graphql(
+      mutation.payload,
+      [REQUEST(ACTION_TYPE.MUTATION), SUCCESS(ACTION_TYPE.RUN_PRE_AUDIT), ERROR(ACTION_TYPE.MUTATION)],
+      { actionType: ACTION_TYPE.RUN_PRE_AUDIT, clientMutationId: mutation.clientMutationId, clientMutationLabel },
+    ));
+    if (!sent || sent.error) return { error: true };
+    const log = await waitForMutationLog(dispatch, mutation.clientMutationId);
+    if (log?.error) return { error: true };
+    const response = await dispatch(graphql(
+      `query { preAuditOutcome(clientMutationId: "${formatGQLString(mutation.clientMutationId)}") }`,
+      ACTION_TYPE.PRE_AUDIT_OUTCOME,
+    ));
+    const raw = response?.payload?.data?.preAuditOutcome;
+    try { return (typeof raw === 'string' ? JSON.parse(raw) : raw) || {}; } catch (e) { return {}; }
+  };
 }
 
 export function fetchVerificationOutcome(clientMutationId) {
