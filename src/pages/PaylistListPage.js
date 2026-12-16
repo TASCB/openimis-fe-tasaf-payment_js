@@ -22,6 +22,7 @@ import {
 import { fetchPaylists } from '../actions';
 import PaylistFilter from '../components/PaylistFilter';
 import StatusChip from '../components/StatusChip';
+import ReleaseQueue from '../components/generation/ReleaseQueue';
 import { defaultPageStyles } from '../utils/styles';
 
 const useStyles = makeStyles((theme) => defaultPageStyles(theme));
@@ -99,6 +100,7 @@ function PaylistListPage({
   return (
     <div className={classes.page}>
       <Helmet title={formatMessage('paylistList.page.title')} />
+      <ReleaseQueue />
       <Searcher
         module={MODULE_NAME}
         FilterPane={PaylistFilter}

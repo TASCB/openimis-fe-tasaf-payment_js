@@ -17,6 +17,8 @@ export const RIGHT_PAYLIST_SEARCH    = 270301;
 export const RIGHT_GENERATE_PAYLIST  = 270302;
 export const RIGHT_APPROVE_PAYLIST   = 270303;
 export const RIGHT_SUBMIT_PAYLIST    = 270304;
+export const RIGHT_SIGN_DISBURSEMENT = 270305;
+export const RIGHT_RELEASE_DISBURSEMENT = 270306;
 // Entity 24: Return feedback
 export const RIGHT_RETURN_FEEDBACK   = 270401;
 export const RIGHT_UNAPPLIED_DECIDE  = 270402;

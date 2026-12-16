@@ -482,11 +482,34 @@ export function deleteFspMappings(uuids, clientMutationLabel) {
 
 // ─── Payroll query (read-only, generation stepper) ─────────────────────────────
 
-export function fetchGenerationPreview(payrollId, batchType, destination, fspCode) {
-  const args = [`payrollId: "${payrollId}"`, `batchType: "${batchType}"`]
-    .concat(destination ? [`destination: "${destination}"`] : [])
-    .concat(fspCode ? [`fspCode: "${fspCode}"`] : []).join(', ');
-  return graphql(`{ paylistGenerationPreview(${args}) }`, ACTION_TYPE.GENERATION_PREVIEW);
+// Everything a payment window would submit for sign-off, across its approved payrolls.
+export function fetchWindowPreview(paymentCycleId, batchType) {
+  return graphql(
+    `{ paylistGenerationPreview(paymentCycleId: "${paymentCycleId}", batchType: "${batchType}") }`,
+    ACTION_TYPE.GENERATION_PREVIEW,
+  );
+}
+
+function jsonQuery(field, args = '') {
+  return async (dispatch) => {
+    const r = await dispatch(graphql(`{ ${field}${args} }`, ACTION_TYPE.WINDOW_SIGNOFF));
+    if (!r || r.error) return { error: true };
+    return { data: parseJson(r.payload?.data?.[field]) };
+  };
+}
+
+export const fetchWindowsToSign = () => jsonQuery('windowsToSign');
+export const fetchWindowSignoffSummary = (id) => jsonQuery('windowSignoffSummary', `(paymentCycleId: "${id}")`);
+export const fetchDisbursementsAwaitingRelease = () => jsonQuery('disbursementsAwaitingRelease');
+export const fetchDisbursementHoldOptions = (id) => jsonQuery('disbursementHoldOptions', `(disbursementId: "${id}")`);
+
+export function submitWindowForSignoff(paymentCycleId, clientMutationLabel) {
+  const mutation = formatMutation('submitWindowForSignoff', `paymentCycleId: "${paymentCycleId}"`, clientMutationLabel);
+  return async (dispatch) => {
+    const sent = await dispatch(graphql(mutation.payload, ACTION_TYPE.DISBURSEMENT_ACTION));
+    if (!sent || sent.error) return { status: null, error: sent?.payload?.message || 'error' };
+    return waitForMutationLog(dispatch, mutation.clientMutationId);
+  };
 }
 
 export function fetchDisbursementReport(disbursementId) {
@@ -495,10 +518,6 @@ export function fetchDisbursementReport(disbursementId) {
 
 export function exportDisbursement(disbursementId) {
   return graphql(`{ disbursementExport(disbursementId: "${disbursementId}") }`, ACTION_TYPE.DISBURSEMENT_EXPORT);
-}
-
-export function fetchPayrollsToGenerate() {
-  return graphql('{ payrollsToGenerate }', ACTION_TYPE.PAYROLLS_TO_GENERATE);
 }
 
 export function fetchPayrolls(params = []) {
@@ -681,26 +700,6 @@ export function fetchAccountStatusCounts() {
 
 // ─── Paylist mutations ────────────────────────────────────────────────────────
 
-export function generatePaylist(
-  payrollId, batchType, paymentCycleId, destination, clientMutationLabel, fspCode, perFsp = true,
-) {
-  // payrollId / paymentCycleId are UUIDs and destination is a String, so all quoted.
-  const parts = [
-    `payrollId: "${payrollId}"`,
-    `batchType: "${batchType}"`,
-  ];
-  if (paymentCycleId) parts.push(`paymentCycleId: "${paymentCycleId}"`);
-  if (destination) parts.push(`destination: "${destination}"`);
-  if (fspCode) parts.push(`fspCode: "${fspCode}"`);
-  else parts.push(`perFsp: ${perFsp ? 'true' : 'false'}`);
-  const mutation = formatMutation('generatePaylist', parts.join(', '), clientMutationLabel);
-  return graphql(
-    mutation.payload,
-    [REQUEST(ACTION_TYPE.MUTATION), SUCCESS(ACTION_TYPE.GENERATE_PAYLIST), ERROR(ACTION_TYPE.MUTATION)],
-    { actionType: ACTION_TYPE.GENERATE_PAYLIST, clientMutationId: mutation.clientMutationId, clientMutationLabel },
-  );
-}
-
 const MUTATION_LOG_QUERY = (clientMutationId) => `query { mutationLogs(clientMutationId: "${clientMutationId}") `
   + '{ edges { node { status error } } } }';
 const MUTATION_RECEIVED = 0;
@@ -793,10 +792,16 @@ export function fetchDisbursementFlagged(disbursementId) {
   return graphql(`{ disbursementFlaggedPayees(disbursementId: "${disbursementId}") }`, ACTION_TYPE.DISBURSEMENT_FLAGGED);
 }
 
-export function runDisbursementAction(kind, disbursementId, clientMutationLabel, { reason, itemUuids } = {}) {
+export function runDisbursementAction(
+  kind, disbursementId, clientMutationLabel, {
+    reason, itemUuids, districtIds, hhids,
+  } = {},
+) {
   const parts = [`disbursementId: "${disbursementId}"`];
   if (reason) parts.push(`reason: "${formatGQLString(reason)}"`);
   if (itemUuids) parts.push(`itemUuids: [${itemUuids.map((id) => `"${id}"`).join(', ')}]`);
+  if (districtIds?.length) parts.push(`districtIds: [${districtIds.map(Number).join(', ')}]`);
+  if (hhids?.length) parts.push(`hhids: [${hhids.map((h) => `"${formatGQLString(h)}"`).join(', ')}]`);
   const mutation = formatMutation(kind, parts.join(', '), clientMutationLabel);
   return async (dispatch) => {
     const sent = await dispatch(graphql(mutation.payload, ACTION_TYPE.DISBURSEMENT_ACTION));

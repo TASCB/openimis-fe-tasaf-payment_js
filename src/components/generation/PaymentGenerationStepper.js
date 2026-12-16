@@ -1,7 +1,6 @@
-import React, {
-  useState, useEffect, useRef,
-} from 'react';
+import React, { useState, useEffect } from 'react';
 import { connect } from 'react-redux';
+import { useIntl } from 'react-intl';
 import { bindActionCreators } from 'redux';
 
 import {
@@ -20,16 +19,19 @@ import {
   ProgressOrError,
   useModulesManager,
   useTranslations,
-  journalize,
 } from '@openimis/fe-core';
 
 import {
   MODULE_NAME,
   BATCH_TYPE_ALL,
 } from '../../constants';
-import { fetchPayrollsToGenerate, generatePaylist, fetchGenerationPreview } from '../../actions';
+import { fetchWindowsToSign, fetchWindowPreview, submitWindowForSignoff } from '../../actions';
 import GenerationChannelTable from './GenerationChannelTable';
 import ReturnedDisbursements from './ReturnedDisbursements';
+import WindowSignoffSummary from './WindowSignoffSummary';
+import { mutationErrorText } from '../../utils/errors';
+
+const MUTATION_SUCCESS = 2;
 
 const useStyles = makeStyles((theme) => ({
   root: { padding: theme.spacing(2) },
@@ -64,6 +66,7 @@ const useStyles = makeStyles((theme) => ({
   payrollRow: { cursor: 'pointer' },
   numberCell: { textAlign: 'right', whiteSpace: 'nowrap' },
   notReady: { marginTop: theme.spacing(2) },
+  outcome: { marginTop: theme.spacing(2) },
 }));
 
 // Households nobody will pay until someone fixes their account, vs. ones simply not in this batch.
@@ -72,91 +75,76 @@ const INFO_REASONS = ['OTHER_FSP', 'OTHER_CHANNEL', 'ALREADY_ON_PAYLIST', 'UNAPP
 const money = (v) => `TZS ${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
 function PaymentGenerationStepper({
-  fetchPayrollsToGenerate,
-  generatePaylist,
-  fetchGenerationPreview,
+  fetchWindowsToSign,
+  fetchWindowPreview,
+  submitWindowForSignoff,
   generationPreview,
   fetchingGenerationPreview,
   errorGenerationPreview,
-  submittingMutation,
-  mutation,
-  journalize,
 }) {
   const classes = useStyles();
   const modulesManager = useModulesManager();
   const { formatMessage, formatMessageWithValues } = useTranslations(MODULE_NAME, modulesManager);
-  const prevSubmittingRef = useRef();
+  const intl = useIntl();
+  const serverText = (key) => intl.formatMessage({ id: key, defaultMessage: key });
 
   const [activeStep, setActiveStep] = useState(0);
-  const [payrollUuid, setPayrollUuid] = useState(null);
-  const [payrolls, setPayrolls] = useState(null);
-  const [payrollsError, setPayrollsError] = useState(null);
+  const [windowId, setWindowId] = useState(null);
+  const [windows, setWindows] = useState(null);
+  const [windowsError, setWindowsError] = useState(null);
   const [showWaiting, setShowWaiting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [outcome, setOutcome] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const loadPayrolls = () => {
-    setPayrolls(null);
-    setPayrollsError(null);
-    fetchPayrollsToGenerate().then((r) => {
-      const raw = r?.payload?.data?.payrollsToGenerate;
-      if (r?.error || raw === undefined || raw === null) {
-        setPayrollsError(formatMessage('generation.payroll.loadFailed'));
-        setPayrolls([]);
-        return;
-      }
-      try {
-        setPayrolls((typeof raw === 'string' ? JSON.parse(raw) : raw) || []);
-      } catch (e) {
-        setPayrollsError(formatMessage('generation.payroll.loadFailed'));
-        setPayrolls([]);
-      }
+  const loadWindows = () => {
+    setWindows(null);
+    setWindowsError(null);
+    fetchWindowsToSign().then((r) => {
+      if (r.error) setWindowsError(formatMessage('generation.payroll.loadFailed'));
+      setWindows(r.data || []);
     });
   };
-  useEffect(loadPayrolls, []);
+  useEffect(loadWindows, []);
 
-  useEffect(() => {
-    if (prevSubmittingRef.current && !submittingMutation) {
-      journalize(mutation);
-      setActiveStep(0);
-      setPayrollUuid(null);
-      loadPayrolls();
-    }
-  }, [submittingMutation]);
-  useEffect(() => { prevSubmittingRef.current = submittingMutation; });
-
-  const selectedPayroll = (payrolls || []).find((p) => p.id === payrollUuid) || null;
+  const selected = (windows || []).find((w) => w.payment_cycle_id === windowId) || null;
 
   const steps = [
-    formatMessage('generation.step.payroll'),
+    formatMessage('generation.step.window'),
     formatMessage('generation.step.review'),
-    formatMessage('generation.step.generate'),
+    formatMessage('generation.step.submit'),
   ];
 
   useEffect(() => {
-    if (activeStep === 1 && payrollUuid) fetchGenerationPreview(payrollUuid, BATCH_TYPE_ALL);
+    if (activeStep === 1 && windowId) fetchWindowPreview(windowId, BATCH_TYPE_ALL);
   }, [activeStep]);
 
   const canLeaveStep = (step) => {
-    if (step === 0) return !!payrollUuid;
+    if (step === 0) return !!selected && !selected.blocked;
     if (step === 1) return !fetchingGenerationPreview && !!generationPreview?.success && generationPreview.included > 0;
     return true;
   };
 
-
-  const handleGenerate = () => {
-    const paymentCycleUuid = selectedPayroll?.payment_cycle_id || null;
-    generatePaylist(
-      payrollUuid,
-      BATCH_TYPE_ALL,
-      paymentCycleUuid,
-      null,
-      formatMessage('mutation.generatePaylistLabel'),
-    );
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    setOutcome(null);
+    const log = await submitWindowForSignoff(windowId, formatMessageWithValues(
+      'mutation.submitWindowLabel', { window: selected?.code || '' },
+    ));
+    setSubmitting(false);
+    if (log?.status === MUTATION_SUCCESS) {
+      setOutcome({ ok: true, text: formatMessageWithValues('generation.submit.done', { window: selected?.code || '' }) });
+      setActiveStep(0);
+      loadWindows();
+    } else {
+      const text = mutationErrorText(log?.error);
+      setOutcome({ ok: false, text: text ? serverText(text) : formatMessage('generation.submit.failed') });
+    }
+    setRefreshKey((k) => k + 1);
   };
 
-  // The window often carries the payroll's own name; show it only when it adds something.
-  const windowOf = (p) => (p.payment_cycle_code && p.payment_cycle_code !== p.name ? p.payment_cycle_code : '-');
-  const ready = (payrolls || []).filter((p) => p.ready > 0);
-  const waiting = (payrolls || []).filter((p) => !p.ready);
+  const ready = (windows || []).filter((w) => w.ready > 0);
+  const waiting = (windows || []).filter((w) => !w.ready);
   const count = (v) => Number(v || 0).toLocaleString();
 
   const channels = (generationPreview?.channels || []).filter((c) => c.included > 0);
@@ -173,7 +161,7 @@ function PaymentGenerationStepper({
       <Stepper activeStep={activeStep} alternativeLabel className={classes.stepperBar}>
         {steps.map((label, index) => (
           <Step key={label}>
-            <StepButton disabled={index >= activeStep || submittingMutation} onClick={() => setActiveStep(index)}>
+            <StepButton disabled={index >= activeStep || submitting} onClick={() => setActiveStep(index)}>
               {label}
             </StepButton>
           </Step>
@@ -182,42 +170,44 @@ function PaymentGenerationStepper({
 
       <div className={classes.stepContent}>
         {activeStep === 0 && (
-          <Block title={formatMessage('generation.step.payroll')} titleVariant="h6">
-            <ProgressOrError progress={payrolls === null} error={payrollsError} />
-            {payrolls !== null && !payrollsError && !ready.length && (
-              <Typography variant="body2" color="textSecondary">{formatMessage('generation.payroll.none')}</Typography>
+          <Block title={formatMessage('generation.step.window')} titleVariant="h6">
+            <ProgressOrError progress={windows === null} error={windowsError} />
+            {windows !== null && !windowsError && !ready.length && (
+              <Typography variant="body2" color="textSecondary">{formatMessage('generation.window.none')}</Typography>
             )}
             {!!ready.length && (
               <Table size="small">
                 <TableHead>
                   <TableRow>
                     <TableCell padding="checkbox" />
-                    <TableCell>{formatMessage('generation.payroll.col.payroll')}</TableCell>
                     <TableCell>{formatMessage('generation.payroll.col.window')}</TableCell>
-                    <TableCell>{formatMessage('generation.payroll.col.channel')}</TableCell>
+                    <TableCell>{formatMessage('generation.window.col.payrolls')}</TableCell>
+                    <TableCell>{formatMessage('generation.window.col.next')}</TableCell>
                     <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.ready')}</TableCell>
                     <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.left')}</TableCell>
                     <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.amount')}</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {ready.map((p) => (
+                  {ready.map((w) => (
                     <TableRow
-                      key={p.id}
+                      key={w.payment_cycle_id}
                       hover
-                      selected={p.id === payrollUuid}
+                      selected={w.payment_cycle_id === windowId}
                       className={classes.payrollRow}
-                      onClick={() => setPayrollUuid(p.id)}
+                      onClick={() => setWindowId(w.payment_cycle_id)}
                     >
                       <TableCell padding="checkbox">
-                        <Radio color="primary" size="small" checked={p.id === payrollUuid} />
+                        <Radio color="primary" size="small" checked={w.payment_cycle_id === windowId} />
                       </TableCell>
-                      <TableCell>{p.name}</TableCell>
-                      <TableCell>{windowOf(p)}</TableCell>
-                      <TableCell>{p.channel || '-'}</TableCell>
-                      <TableCell className={classes.numberCell}>{count(p.ready)}</TableCell>
-                      <TableCell className={classes.numberCell}>{count(p.payees_left)}</TableCell>
-                      <TableCell className={classes.numberCell}>{count(p.amount_left)}</TableCell>
+                      <TableCell>{w.code}</TableCell>
+                      <TableCell>{w.payrolls.map((p) => p.name).join(', ')}</TableCell>
+                      <TableCell>
+                        {w.blocked ? serverText(w.blocked) : formatMessage(`window.kind.${w.next}`)}
+                      </TableCell>
+                      <TableCell className={classes.numberCell}>{count(w.ready)}</TableCell>
+                      <TableCell className={classes.numberCell}>{count(w.payees_left)}</TableCell>
+                      <TableCell className={classes.numberCell}>{count(w.amount_left)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -231,7 +221,7 @@ function PaymentGenerationStepper({
                   onClick={() => setShowWaiting((v) => !v)}
                   endIcon={showWaiting ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                 >
-                  {formatMessageWithValues('generation.payroll.notReady', { count: waiting.length })}
+                  {formatMessageWithValues('generation.window.notReady', { count: waiting.length })}
                 </Button>
                 <Collapse in={showWaiting}>
                   <Typography variant="body2" color="textSecondary">
@@ -240,21 +230,19 @@ function PaymentGenerationStepper({
                   <Table size="small">
                     <TableHead>
                       <TableRow>
-                        <TableCell>{formatMessage('generation.payroll.col.payroll')}</TableCell>
                         <TableCell>{formatMessage('generation.payroll.col.window')}</TableCell>
-                        <TableCell>{formatMessage('generation.payroll.col.channel')}</TableCell>
+                        <TableCell>{formatMessage('generation.window.col.payrolls')}</TableCell>
                         <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.left')}</TableCell>
                         <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.amount')}</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {waiting.map((p) => (
-                        <TableRow key={p.id}>
-                          <TableCell>{p.name}</TableCell>
-                          <TableCell>{windowOf(p)}</TableCell>
-                          <TableCell>{p.channel || '-'}</TableCell>
-                          <TableCell className={classes.numberCell}>{count(p.payees_left)}</TableCell>
-                          <TableCell className={classes.numberCell}>{count(p.amount_left)}</TableCell>
+                      {waiting.map((w) => (
+                        <TableRow key={w.payment_cycle_id}>
+                          <TableCell>{w.code}</TableCell>
+                          <TableCell>{w.payrolls.map((p) => p.name).join(', ')}</TableCell>
+                          <TableCell className={classes.numberCell}>{count(w.payees_left)}</TableCell>
+                          <TableCell className={classes.numberCell}>{count(w.amount_left)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -262,13 +250,15 @@ function PaymentGenerationStepper({
                 </Collapse>
               </div>
             )}
+            <WindowSignoffSummary paymentCycleId={windowId} refreshKey={refreshKey} />
           </Block>
         )}
 
         {activeStep === 1 && (
           <Block title={formatMessage('generation.step.review')} titleVariant="h6">
-            {reviewRow('generation.payroll', selectedPayroll?.name)}
-            {reviewRow('generation.review.cycle', selectedPayroll?.payment_cycle_code)}
+            {reviewRow('generation.review.cycle', selected?.code)}
+            {reviewRow('generation.window.col.payrolls', selected?.payrolls.map((p) => p.name).join(', '))}
+            {reviewRow('generation.window.col.next', selected?.next && formatMessage(`window.kind.${selected.next}`))}
             <Divider className={classes.divider} />
             {fetchingGenerationPreview && <LinearProgress />}
             {!!errorGenerationPreview && (
@@ -340,13 +330,13 @@ function PaymentGenerationStepper({
         )}
 
         {activeStep === 2 && (
-          <Block title={formatMessage('generation.step.generate')} titleVariant="h6">
-            {reviewRow('generation.payroll', selectedPayroll?.name)}
+          <Block title={formatMessage('generation.step.submit')} titleVariant="h6">
+            {reviewRow('generation.review.cycle', selected?.code)}
             {channels.map((c) => reviewRow(`paylist.batchType.${c.batch_type}`, formatMessageWithValues(
               'generation.generate.channel', { count: c.included, fsps: c.rows.length },
             )))}
             <Typography variant="body2" color="textSecondary" className={classes.generateNote}>
-              {formatMessage('generation.generate.note')}
+              {formatMessage('generation.submit.note')}
             </Typography>
           </Block>
         )}
@@ -354,7 +344,7 @@ function PaymentGenerationStepper({
 
       <div className={classes.actions}>
         <Button
-          disabled={activeStep === 0 || submittingMutation}
+          disabled={activeStep === 0 || submitting}
           onClick={() => setActiveStep((s) => s - 1)}
         >
           {formatMessage('button.back')}
@@ -373,28 +363,30 @@ function PaymentGenerationStepper({
             variant="contained"
             color="primary"
             startIcon={<PlaylistAddIcon />}
-            disabled={!payrollUuid || !channels.length || submittingMutation}
-            onClick={handleGenerate}
+            disabled={!selected || !channels.length || submitting}
+            onClick={handleSubmit}
           >
-            {formatMessage('button.generatePaylist')}
+            {formatMessage('button.submitForSignoff')}
           </Button>
         )}
       </div>
-      <ReturnedDisbursements onChanged={loadPayrolls} />
+      {submitting && <LinearProgress className={classes.outcome} />}
+      {!!outcome && (
+        <div className={`${classes.outcome} ${outcome.ok ? classes.included : classes.nothing}`}>{outcome.text}</div>
+      )}
+      <ReturnedDisbursements onChanged={loadWindows} />
     </Box>
   );
 }
 
 const mapStateToProps = (state) => ({
-  submittingMutation: state.tasafPayment.submittingMutation,
-  mutation: state.tasafPayment.mutation,
   generationPreview: state.tasafPayment.generationPreview,
   fetchingGenerationPreview: state.tasafPayment.fetchingGenerationPreview,
   errorGenerationPreview: state.tasafPayment.errorGenerationPreview,
 });
 
 const mapDispatchToProps = (dispatch) => bindActionCreators(
-  { fetchPayrollsToGenerate, generatePaylist, fetchGenerationPreview, journalize }, dispatch,
+  { fetchWindowsToSign, fetchWindowPreview, submitWindowForSignoff }, dispatch,
 );
 
 export default connect(mapStateToProps, mapDispatchToProps)(PaymentGenerationStepper);
