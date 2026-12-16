@@ -19,6 +19,7 @@ export const PAYMENT_ACCOUNT_PROJECTION = () => [
   'accountNumber',
   'accountName',
   'recipientName',
+  'householdLocation',
   'firstPaymentCheck',
   'fspType',
   'fspName',

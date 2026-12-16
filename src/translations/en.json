@@ -581,6 +581,7 @@
   "tasafPayment.verificationResults.batch.confirm.title": "Verify all matching accounts",
   "tasafPayment.verificationResults.batch.confirm.message": "Send every account matching the current filters ({filters}) to {system} — all {count} in the list, on every page, not only the ticked rows? Accounts already waiting on {system} are skipped. They are sent in requests of one FSP each, in the background.",
   "tasafPayment.paymentAccount.preAuditReason": "Reason",
+  "tasafPayment.paymentAccount.householdLocation": "Village, District",
   "tasafPayment.button.preAuditAll": "Pre-audit All households",
   "tasafPayment.preAudit.allHouseholds": "all households",
   "tasafPayment.preAudit.run.running": "Running pre-audit on {count} account(s)…",
