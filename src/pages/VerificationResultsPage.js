@@ -4,7 +4,7 @@ import { bindActionCreators } from 'redux';
 
 import { makeStyles } from '@material-ui/styles';
 import {
-  Button, Link, Paper, Radio, Typography,
+  Button, Link, Paper, Typography,
 } from '@material-ui/core';
 import VerifiedUserIcon from '@material-ui/icons/VerifiedUser';
 import CodeIcon from '@material-ui/icons/Code';
@@ -60,13 +60,15 @@ import StatusBadge from '../components/StatusBadge';
 import VerificationTabs from '../components/VerificationTabs';
 import AccountCheckPanel from '../components/accountCheck/AccountCheckPanel';
 import VerificationRequestsPanel from '../components/VerificationRequestsPanel';
-import { defaultPageStyles } from '../utils/styles';
+import { BULLET_COLUMN, defaultPageStyles } from '../utils/styles';
+import useSelectionBullet from '../components/useSelectionBullet';
 
 // 6 columns, so the shared equal-width rule applies.
 const AccountFilterPane = withFilterExtras(PaymentAccountFilter);
 
 const useStyles = makeStyles((theme) => ({
   ...defaultPageStyles(theme),
+  bullets: BULLET_COLUMN,
   paper: theme.paper.paper,
   empty: { padding: theme.spacing(2) },
   requestReason: { display: 'block', color: theme.palette.text.secondary, fontSize: 12 },
@@ -140,9 +142,7 @@ function VerificationResultsPage({
   const { data: routeData } = useGraphqlQuery('query VerificationRoute { verificationRoute }', {});
   const system = routeData?.verificationRoute === 'TIPS' ? 'TIPS' : 'GePG';
   const [selectionNote, setSelectionNote] = useState(null);
-  // fe-core's Searcher keeps the selection to itself; it passes it to rowHighlighted just before each row's
-  // cells are drawn, so the bullet reads it there.
-  const selectedIds = useRef(new Set());
+  const { withBullet, searcherProps: bulletProps } = useSelectionBullet();
   const [pendingAction, setPendingAction] = useState(null);
   const [location, setLocation] = useState(null);
   const [batchFilters, setBatchFilters] = useState({});
@@ -442,16 +442,7 @@ function VerificationResultsPage({
   if (showsNames) { tableHeaders = nameHeaders; tableFormatters = nameFormatters; }
   else if (isPending) { tableHeaders = pendingHeaders; tableFormatters = pendingFormatters; }
   else if (isSuccess) { tableHeaders = successHeaders; tableFormatters = successFormatters; }
-  if (selectionActions.length) {
-    // A bullet per row, as on the Generate stepper, on every tab where rows can be selected.
-    const baseHeaders = tableHeaders;
-    const baseFormatters = tableFormatters;
-    const bullet = (row) => (
-      <Radio color="primary" size="small" checked={selectedIds.current.has(row.id)} tabIndex={-1} />
-    );
-    tableHeaders = (...args) => ['', ...baseHeaders(...args)];
-    tableFormatters = (...args) => [bullet, ...baseFormatters(...args)];
-  }
+  if (selectionActions.length) [tableHeaders, tableFormatters] = withBullet(tableHeaders, tableFormatters);
 
   const verificationTabs = {
     activeTab,
@@ -491,43 +482,42 @@ function VerificationResultsPage({
           )}
         </Paper>
       )}
-      <FilterExtrasProvider value={{
-        showStatusFilter: false, showLocationFilter: true, location, onChangeLocation: setLocation, verificationTabs,
-      }}
-      >
-        <Searcher
-          key={`${activeTab}-${refreshKey}`}
-          module={MODULE_NAME}
-          FilterPane={AccountFilterPane}
-          fetch={(params) => {
-            setBatchFilters(batchFiltersFrom(params));
-            return fetchPaymentAccounts([...(params || []), statusFilter]);
-          }}
-          items={paymentAccounts}
-          itemsPageInfo={paymentAccountsPageInfo}
-          fetchingItems={fetchingPaymentAccounts}
-          fetchedItems={fetchedPaymentAccounts}
-          errorItems={errorPaymentAccounts}
-          tableTitle={formatMessageWithValues('searcher.results', { totalCount: paymentAccountsTotalCount })}
-          headers={tableHeaders}
-          itemFormatters={tableFormatters}
-          rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-          defaultPageSize={DEFAULT_PAGE_SIZE}
-          defaultOrderBy="-dateUpdated"
-          rowIdentifier={(row) => row.id}
-          onDoubleClick={isReview ? (row) => setReviewed(row)
-            : (activeTab === TAB_FAILED && canOpenCorrection ? openCorrection : undefined)}
-          withSelection="multiple"
-          rowHighlighted={(selection) => {
-            selectedIds.current = new Set((selection || []).map((r) => r.id));
-            return false;
-          }}
-          actions={selectionActions}
-          enableActionButtons
-          searcherActions={searcherActions}
-          searcherActionsPosition="header-right"
-        />
-      </FilterExtrasProvider>
+      <div className={classes.bullets}>
+        <FilterExtrasProvider value={{
+          showStatusFilter: false, showLocationFilter: true, location, onChangeLocation: setLocation, verificationTabs,
+        }}
+        >
+          <Searcher
+            key={`${activeTab}-${refreshKey}`}
+            module={MODULE_NAME}
+            FilterPane={AccountFilterPane}
+            fetch={(params) => {
+              setBatchFilters(batchFiltersFrom(params));
+              return fetchPaymentAccounts([...(params || []), statusFilter]);
+            }}
+            items={paymentAccounts}
+            itemsPageInfo={paymentAccountsPageInfo}
+            fetchingItems={fetchingPaymentAccounts}
+            fetchedItems={fetchedPaymentAccounts}
+            errorItems={errorPaymentAccounts}
+            tableTitle={formatMessageWithValues('searcher.results', { totalCount: paymentAccountsTotalCount })}
+            headers={tableHeaders}
+            itemFormatters={tableFormatters}
+            rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+            defaultPageSize={DEFAULT_PAGE_SIZE}
+            defaultOrderBy="-dateUpdated"
+            rowIdentifier={(row) => row.id}
+            onDoubleClick={isReview ? (row) => setReviewed(row)
+              : (activeTab === TAB_FAILED && canOpenCorrection ? openCorrection : undefined)}
+            withSelection="multiple"
+            {...bulletProps}
+            actions={selectionActions}
+            enableActionButtons
+            searcherActions={searcherActions}
+            searcherActionsPosition="header-right"
+          />
+        </FilterExtrasProvider>
+      </div>
       <VerificationOutcomeDialog
         outcome={outcome}
         onClose={() => setOutcome(null)}

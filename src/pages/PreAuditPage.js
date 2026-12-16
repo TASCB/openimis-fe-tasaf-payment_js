@@ -3,7 +3,9 @@ import { connect, useSelector } from 'react-redux';
 import { bindActionCreators } from 'redux';
 
 import { makeStyles } from '@material-ui/styles';
-import { Grid, Paper, Tab } from '@material-ui/core';
+import {
+  Grid, Paper, Tab, Typography,
+} from '@material-ui/core';
 import DoneAllIcon from '@material-ui/icons/DoneAll';
 
 import {
@@ -38,9 +40,10 @@ import PreAuditOverview from '../components/preAudit/PreAuditOverview';
 import PreAuditCompliance from '../components/preAudit/PreAuditCompliance';
 import PreAuditDuplicates from '../components/preAudit/PreAuditDuplicates';
 import { FilterExtrasProvider, withFilterExtras } from '../utils/filterExtras';
-import { defaultPageStyles } from '../utils/styles';
+import { BULLET_COLUMN, defaultPageStyles } from '../utils/styles';
 import { locationPk } from '../utils/location';
 import { cycleUuid } from '../components/preAudit/cycleUuid';
+import useSelectionBullet from '../components/useSelectionBullet';
 
 const VERIFIED_FILTER = `verificationStatus: ${VERIFICATION_STATUS.VERIFIED}`;
 
@@ -48,12 +51,14 @@ const AccountFilterPane = withFilterExtras(PaymentAccountFilter);
 
 const useStyles = makeStyles((theme) => ({
   ...defaultPageStyles(theme),
+  bullets: BULLET_COLUMN,
   paper: theme.paper.paper,
   tableTitle: theme.table.title,
   tabs: { display: 'flex', alignItems: 'center' },
   selectedTab: { borderBottom: '4px solid white' },
   unselectedTab: { borderBottom: '4px solid transparent' },
   windowForm: { padding: theme.spacing(2) },
+  runNote: { padding: theme.spacing(1, 2), margin: theme.spacing(0, 0, 1) },
 }));
 
 const PRE_AUDIT_REASON_CODES = [
@@ -97,6 +102,8 @@ function PreAuditPage({
   const history = useHistory();
 
   const [pendingAudit, setPendingAudit] = useState(null);
+  const [runNote, setRunNote] = useState(null);
+  const lastFetch = useRef([]);
   const [batchPending, setBatchPending] = useState(false);
   const [location, setLocation] = useState(null);
   const [paymentWindow, setPaymentWindow] = useState(null);
@@ -134,10 +141,20 @@ function PreAuditPage({
 
   useEffect(() => {
     if (pendingAudit && confirmed) {
+      const count = pendingAudit.length;
+      setRunNote(formatMessageWithValues('preAudit.run.running', { count }));
       runPreAudit(
         pendingAudit.map((a) => a.uuid),
-        formatMessageWithValues('mutation.runPreAuditLabel', { count: pendingAudit.length }),
-      );
+        formatMessageWithValues('mutation.runPreAuditLabel', { count }),
+      ).then((outcome) => {
+        if (outcome?.error) setRunNote(formatMessage('preAudit.run.failed'));
+        else if (outcome && Number.isInteger(outcome.passed)) {
+          setRunNote(formatMessageWithValues('preAudit.run.done', {
+            count: outcome.passed + outcome.failed, passed: outcome.passed, failed: outcome.failed,
+          }));
+        } else setRunNote(null);
+        fetchPaymentAccounts(lastFetch.current);
+      });
       setPendingAudit(null);
     }
     if (batchPending && confirmed) {
@@ -184,6 +201,8 @@ function PreAuditPage({
       return reasons.length ? reasons.join('; ') : '-';
     },
   ];
+  const { withBullet, searcherProps: bulletProps } = useSelectionBullet();
+  const [bulletHeaders, bulletFormatters] = withBullet(headers, itemFormatters);
 
   const groupUuidOf = (row) => row?.groupBeneficiary?.group?.uuid ?? null;
   const canOpenGroup = !!modulesManager.getRef(ROUTE_REF_GROUP);
@@ -285,7 +304,10 @@ function PreAuditPage({
           {isSelected(PRE_AUDIT_TAB_DUPLICATES) && <PreAuditDuplicates paymentWindow={paymentWindow} locationId={windowLocationId} />}
         </PublishedComponent>
       </Paper>
-      <div hidden={!isSelected(PRE_AUDIT_TAB_ACCOUNTS)}>
+      <div hidden={!isSelected(PRE_AUDIT_TAB_ACCOUNTS)} className={classes.bullets}>
+        {runNote && (
+          <Paper className={classes.runNote}><Typography variant="body2">{runNote}</Typography></Paper>
+        )}
         <FilterExtrasProvider value={{
           showStatusFilter: false,
           showPreAuditFilter: true,
@@ -298,20 +320,24 @@ function PreAuditPage({
           <Searcher
             module={MODULE_NAME}
             FilterPane={AccountFilterPane}
-            fetch={(params) => fetchPaymentAccounts([...(params || []), VERIFIED_FILTER])}
+            fetch={(params) => {
+              lastFetch.current = [...(params || []), VERIFIED_FILTER];
+              return fetchPaymentAccounts(lastFetch.current);
+            }}
             items={paymentAccounts}
             itemsPageInfo={paymentAccountsPageInfo}
             fetchingItems={fetchingPaymentAccounts}
             fetchedItems={fetchedPaymentAccounts}
             errorItems={errorPaymentAccounts}
             tableTitle={formatMessageWithValues('searcher.results', { totalCount: paymentAccountsTotalCount })}
-            headers={headers}
-            itemFormatters={itemFormatters}
+            headers={bulletHeaders}
+            itemFormatters={bulletFormatters}
             rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
             defaultPageSize={DEFAULT_PAGE_SIZE}
             rowIdentifier={(row) => row.id}
             onDoubleClick={canOpenGroup ? openGroup : undefined}
             withSelection="multiple"
+            {...bulletProps}
             actions={selectionActions}
             enableActionButtons
             searcherActions={searcherActions}

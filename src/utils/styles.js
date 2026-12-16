@@ -8,6 +8,9 @@ export const defaultPageStyles = (theme) => ({
   },
 });
 
+// Under the equal-width rule a selection bullet would take a full column share; keep it narrow.
+export const BULLET_COLUMN = { '& table tr > *:first-child': { width: 56 } };
+
 export const defaultFilterStyles = (theme) => ({
   form: {
     padding: 0,
