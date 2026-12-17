@@ -29,6 +29,7 @@ import WindowSignoffSummary from './WindowSignoffSummary';
 import WindowPicker from './WindowPicker';
 import { mutationErrorText } from '../../utils/errors';
 
+const MUTATION_RECEIVED = 0;
 const MUTATION_SUCCESS = 2;
 
 const useStyles = makeStyles((theme) => ({
@@ -139,6 +140,9 @@ function PaymentGenerationStepper({
     if (log?.status === MUTATION_SUCCESS) {
       setOutcome({ ok: true, text: formatMessageWithValues('generation.submit.done', { window: selected?.code || '' }) });
       setActiveStep(0);
+      loadWindows();
+    } else if (log?.status === MUTATION_RECEIVED) {
+      setOutcome({ ok: true, text: formatMessage('generation.submit.stillRunning') });
       loadWindows();
     } else {
       const text = mutationErrorText(log?.error);
@@ -299,7 +303,12 @@ function PaymentGenerationStepper({
           </Button>
         )}
       </div>
-      {submitting && <LinearProgress className={classes.outcome} />}
+      {submitting && (
+        <>
+          <LinearProgress className={classes.outcome} />
+          <div className={classes.outcome}>{formatMessage('generation.submit.working')}</div>
+        </>
+      )}
       {!!outcome && (
         <div className={`${classes.outcome} ${outcome.ok ? classes.included : classes.nothing}`}>{outcome.text}</div>
       )}

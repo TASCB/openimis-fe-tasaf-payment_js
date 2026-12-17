@@ -508,7 +508,9 @@ export function submitWindowForSignoff(paymentCycleId, clientMutationLabel) {
   return async (dispatch) => {
     const sent = await dispatch(graphql(mutation.payload, ACTION_TYPE.DISBURSEMENT_ACTION));
     if (!sent || sent.error) return { status: null, error: sent?.payload?.message || 'error' };
-    return waitForMutationLog(dispatch, mutation.clientMutationId);
+    // A 50,000-payee window takes minutes on the worker: wait up to ~30 min; still RECEIVED means still running.
+    const log = await waitForMutationLog(dispatch, mutation.clientMutationId, { attempts: 380, maxDelay: 5000 });
+    return log || { status: MUTATION_RECEIVED };
   };
 }
 
@@ -707,14 +709,14 @@ const MUTATION_POLL_ATTEMPTS = 60;
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-async function waitForMutationLog(dispatch, clientMutationId) {
-  for (let attempt = 0; attempt < MUTATION_POLL_ATTEMPTS; attempt += 1) {
+async function waitForMutationLog(dispatch, clientMutationId, { attempts = MUTATION_POLL_ATTEMPTS, maxDelay = 2000 } = {}) {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
     // eslint-disable-next-line no-await-in-loop
     const response = await dispatch(graphql(MUTATION_LOG_QUERY(clientMutationId), ACTION_TYPE.PAYLIST_ACTION_LOG));
     const log = response?.payload?.data?.mutationLogs?.edges?.[0]?.node;
     if (response?.error || (log && log.status !== MUTATION_RECEIVED)) return log || null;
     // eslint-disable-next-line no-await-in-loop
-    await sleep(Math.min(250 * (attempt + 1), 2000));
+    await sleep(Math.min(250 * (attempt + 1), maxDelay));
   }
   return null;
 }
