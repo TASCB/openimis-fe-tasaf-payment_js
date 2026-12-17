@@ -498,7 +498,7 @@ function jsonQuery(field, args = '') {
   };
 }
 
-export const fetchWindowsToSign = () => jsonQuery('windowsToSign');
+export const fetchWindowsToSign = (counts = true) => jsonQuery('windowsToSign', counts ? '' : '(counts: false)');
 export const fetchWindowSignoffSummary = (id) => jsonQuery('windowSignoffSummary', `(paymentCycleId: "${id}")`);
 export const fetchDisbursementsAwaitingRelease = () => jsonQuery('disbursementsAwaitingRelease');
 export const fetchDisbursementHoldOptions = (id) => jsonQuery('disbursementHoldOptions', `(disbursementId: "${id}")`);

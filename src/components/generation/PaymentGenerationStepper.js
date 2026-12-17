@@ -5,14 +5,11 @@ import { bindActionCreators } from 'redux';
 
 import {
   Box, Grid, Button, Typography, Divider, LinearProgress,
-  Stepper, Step, StepButton, Radio, Collapse,
-  Table, TableHead, TableBody, TableRow, TableCell,
+  Stepper, Step, StepButton,
 } from '@material-ui/core';
 import { makeStyles } from '@material-ui/styles';
 import { alpha } from '@material-ui/core/styles/colorManipulator';
 import PlaylistAddIcon from '@material-ui/icons/PlaylistAdd';
-import ExpandMoreIcon from '@material-ui/icons/ExpandMore';
-import ExpandLessIcon from '@material-ui/icons/ExpandLess';
 
 import {
   Block,
@@ -29,6 +26,7 @@ import { fetchWindowsToSign, fetchWindowPreview, submitWindowForSignoff } from '
 import GenerationChannelTable from './GenerationChannelTable';
 import ReturnedDisbursements from './ReturnedDisbursements';
 import WindowSignoffSummary from './WindowSignoffSummary';
+import WindowPicker from './WindowPicker';
 import { mutationErrorText } from '../../utils/errors';
 
 const MUTATION_SUCCESS = 2;
@@ -63,9 +61,6 @@ const useStyles = makeStyles((theme) => ({
   reasonRow: { display: 'flex', justifyContent: 'space-between', maxWidth: 520, padding: theme.spacing(0.5, 0) },
   reasonHint: { color: theme.palette.text.secondary, fontSize: '0.8rem' },
   infoLine: { color: theme.palette.grey[600], fontSize: '0.8125rem', marginTop: theme.spacing(2) },
-  payrollRow: { cursor: 'pointer' },
-  numberCell: { textAlign: 'right', whiteSpace: 'nowrap' },
-  notReady: { marginTop: theme.spacing(2) },
   outcome: { marginTop: theme.spacing(2) },
 }));
 
@@ -92,20 +87,29 @@ function PaymentGenerationStepper({
   const [windowId, setWindowId] = useState(null);
   const [windows, setWindows] = useState(null);
   const [windowsError, setWindowsError] = useState(null);
-  const [showWaiting, setShowWaiting] = useState(false);
+  const [countsLoading, setCountsLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [outcome, setOutcome] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const loadWindows = () => {
+  // The windows first (quick), then their counts.
+  const loadWindows = async () => {
     setWindows(null);
     setWindowsError(null);
-    fetchWindowsToSign().then((r) => {
-      if (r.error) setWindowsError(formatMessage('generation.payroll.loadFailed'));
-      setWindows(r.data || []);
-    });
+    const quick = await fetchWindowsToSign(false);
+    if (quick.error) {
+      setWindowsError(formatMessage('generation.payroll.loadFailed'));
+      setWindows([]);
+      return;
+    }
+    setWindows(quick.data || []);
+    setCountsLoading(true);
+    const full = await fetchWindowsToSign(true);
+    setCountsLoading(false);
+    if (full.error) setWindowsError(formatMessage('generation.payroll.loadFailed'));
+    else setWindows(full.data || []);
   };
-  useEffect(loadWindows, []);
+  useEffect(() => { loadWindows(); }, []);
 
   const selected = (windows || []).find((w) => w.payment_cycle_id === windowId) || null;
 
@@ -120,7 +124,7 @@ function PaymentGenerationStepper({
   }, [activeStep]);
 
   const canLeaveStep = (step) => {
-    if (step === 0) return !!selected && !selected.blocked;
+    if (step === 0) return !!selected && !selected.blocked && selected.ready !== 0;
     if (step === 1) return !fetchingGenerationPreview && !!generationPreview?.success && generationPreview.included > 0;
     return true;
   };
@@ -142,10 +146,6 @@ function PaymentGenerationStepper({
     }
     setRefreshKey((k) => k + 1);
   };
-
-  const ready = (windows || []).filter((w) => w.ready > 0);
-  const waiting = (windows || []).filter((w) => !w.ready);
-  const count = (v) => Number(v || 0).toLocaleString();
 
   const channels = (generationPreview?.channels || []).filter((c) => c.included > 0);
 
@@ -172,83 +172,11 @@ function PaymentGenerationStepper({
         {activeStep === 0 && (
           <Block title={formatMessage('generation.step.window')} titleVariant="h6">
             <ProgressOrError progress={windows === null} error={windowsError} />
-            {windows !== null && !windowsError && !ready.length && (
+            {windows !== null && !windowsError && !windows.length && (
               <Typography variant="body2" color="textSecondary">{formatMessage('generation.window.none')}</Typography>
             )}
-            {!!ready.length && (
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell padding="checkbox" />
-                    <TableCell>{formatMessage('generation.payroll.col.window')}</TableCell>
-                    <TableCell>{formatMessage('generation.window.col.payrolls')}</TableCell>
-                    <TableCell>{formatMessage('generation.window.col.next')}</TableCell>
-                    <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.ready')}</TableCell>
-                    <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.left')}</TableCell>
-                    <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.amount')}</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {ready.map((w) => (
-                    <TableRow
-                      key={w.payment_cycle_id}
-                      hover
-                      selected={w.payment_cycle_id === windowId}
-                      className={classes.payrollRow}
-                      onClick={() => setWindowId(w.payment_cycle_id)}
-                    >
-                      <TableCell padding="checkbox">
-                        <Radio color="primary" size="small" checked={w.payment_cycle_id === windowId} />
-                      </TableCell>
-                      <TableCell>{w.code}</TableCell>
-                      <TableCell>{w.payrolls.map((p) => p.name).join(', ')}</TableCell>
-                      <TableCell>
-                        {w.blocked ? serverText(w.blocked) : formatMessage(`window.kind.${w.next}`)}
-                      </TableCell>
-                      <TableCell className={classes.numberCell}>{count(w.ready)}</TableCell>
-                      <TableCell className={classes.numberCell}>{count(w.payees_left)}</TableCell>
-                      <TableCell className={classes.numberCell}>{count(w.amount_left)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-            {!!waiting.length && (
-              <div className={classes.notReady}>
-                <Button
-                  size="small"
-                  color="primary"
-                  onClick={() => setShowWaiting((v) => !v)}
-                  endIcon={showWaiting ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                >
-                  {formatMessageWithValues('generation.window.notReady', { count: waiting.length })}
-                </Button>
-                <Collapse in={showWaiting}>
-                  <Typography variant="body2" color="textSecondary">
-                    {formatMessage('generation.payroll.waiting')}
-                  </Typography>
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>{formatMessage('generation.payroll.col.window')}</TableCell>
-                        <TableCell>{formatMessage('generation.window.col.payrolls')}</TableCell>
-                        <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.left')}</TableCell>
-                        <TableCell className={classes.numberCell}>{formatMessage('generation.payroll.col.amount')}</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {waiting.map((w) => (
-                        <TableRow key={w.payment_cycle_id}>
-                          <TableCell>{w.code}</TableCell>
-                          <TableCell>{w.payrolls.map((p) => p.name).join(', ')}</TableCell>
-                          <TableCell className={classes.numberCell}>{count(w.payees_left)}</TableCell>
-                          <TableCell className={classes.numberCell}>{count(w.amount_left)}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </Collapse>
-              </div>
+            {!!windows?.length && (
+              <WindowPicker windows={windows} countsLoading={countsLoading} windowId={windowId} onSelect={setWindowId} />
             )}
             <WindowSignoffSummary paymentCycleId={windowId} refreshKey={refreshKey} />
           </Block>
@@ -258,6 +186,7 @@ function PaymentGenerationStepper({
           <Block title={formatMessage('generation.step.review')} titleVariant="h6">
             {reviewRow('generation.review.cycle', selected?.code)}
             {reviewRow('generation.window.col.payrolls', selected?.payrolls.map((p) => p.name).join(', '))}
+            {reviewRow('generation.window.col.end', selected?.end_date)}
             {reviewRow('generation.window.col.next', selected?.next && formatMessage(`window.kind.${selected.next}`))}
             <Divider className={classes.divider} />
             {fetchingGenerationPreview && <LinearProgress />}
