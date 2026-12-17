@@ -327,11 +327,13 @@ function VerificationResultsPage({
   ];
 
   const pendingHeaders = () => [
-    ...headers().slice(0, 3), formatMessage('paymentAccount.householdLocation'), formatMessage('paymentAccount.fspName'),
+    ...headers().slice(0, 3), formatMessage('paymentAccount.householdVillage'),
+    formatMessage('paymentAccount.householdDistrict'), formatMessage('paymentAccount.fspName'),
     formatMessage('paymentAccount.verificationStatus'),
   ];
   const pendingFormatters = () => [
-    ...itemFormatters().slice(0, 3), (row) => row.householdLocation || '-', (row) => row.fspName,
+    ...itemFormatters().slice(0, 3), (row) => row.householdVillage || '-', (row) => row.householdDistrict || '-',
+    (row) => row.fspName,
     (row) => <StatusBadge status={row.verificationStatus} />,
   ];
 
