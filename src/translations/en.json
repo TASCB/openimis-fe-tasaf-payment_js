@@ -1387,6 +1387,7 @@
   "tasaf_payment.error.payment_plan_rejected": "The PCT Manager rejected this payment plan, so it cannot be used.",
   "tasaf_payment.error.payment_window_waiting_approval": "This payment window is waiting for the PCT Manager's approval (Approvals). Build payrolls after it is approved.",
   "tasaf_payment.error.payment_window_rejected": "The PCT Manager rejected this payment window, so it cannot be used.",
+  "tasaf_payment.error.whole_request_country_wide_only": "Only a country-wide user can resend or release a whole request: it holds accounts of every district.",
   "tasaf_payment.error.creation_approval_not_ready": "This could not be sent to the PCT Manager for approval, so it was not kept. Ask the administrator to check the approval flow.",
   "tasaf_payment.error.cycle_not_found": "Payment cycle not found.",
   "tasaf_payment.error.closure_wrong_state": "The cycle is not in a state for this request (a request may already be waiting for Finance).",
