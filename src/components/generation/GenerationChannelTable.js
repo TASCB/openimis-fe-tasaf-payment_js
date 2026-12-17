@@ -29,7 +29,10 @@ const COLUMNS = [
   ['report.col.primaryStudent', 'primary_student', int],
   ['report.col.secondaryStudent', 'secondary_student', int],
   ['report.col.totalPaid', 'total_paid', money],
+  // What leaves the account: paid to households plus withdrawal charges.
+  ['generation.col.totalSent', (row) => (Number(row.total_paid) || 0) + (Number(row.withdrawal_charges) || 0), money],
 ];
+const value = (row, field) => (typeof field === 'function' ? field(row) : row[field]);
 
 function GenerationChannelTable({ channel }) {
   const classes = useStyles();
@@ -58,7 +61,7 @@ function GenerationChannelTable({ channel }) {
           headers={[formatMessage('report.col.epaymentCode'), ...COLUMNS.map(([label]) => formatMessage(label))]}
           itemFormatters={[
             (row) => cell(row, isTotal(row) ? formatMessage('report.total') : row.epayment_code),
-            ...COLUMNS.map(([, field, fmt]) => (row) => cell(row, fmt(row[field]))),
+            ...COLUMNS.map(([, field, fmt]) => (row) => cell(row, fmt(value(row, field)))),
           ]}
           items={items}
           aligns={['left', ...COLUMNS.map(() => 'right')]}
