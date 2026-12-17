@@ -44,7 +44,7 @@ const prettyBody = (body) => {
 };
 
 export default function MuseLogPanel({
-  t, rows, fetching, onRefresh,
+  t, rows, fetching, onRefresh, canSeeBody,
 }) {
   const classes = useStyles();
   const [open, setOpen] = useState(null);
@@ -131,9 +131,11 @@ export default function MuseLogPanel({
                   <span>{value}</span>
                 </div>
               ))}
-              <div className={classes.body}>
-                {selected.responseBody ? prettyBody(selected.responseBody) : t('museLog.noBody')}
-              </div>
+              {canSeeBody && (
+                <div className={classes.body}>
+                  {selected.responseBody ? prettyBody(selected.responseBody) : t('museLog.noBody')}
+                </div>
+              )}
             </div>
           )}
         </>

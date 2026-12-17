@@ -633,7 +633,7 @@
   "tasafPayment.verificationResults.recheck.confirm.title": "Re-verify before first payment",
   "tasafPayment.verificationResults.recheck.confirm.message": "Send {count} account(s) to {system} for the check before their first payment? They leave the paylist until {system} answers.",
   "tasafPayment.verificationResults.recheckBatch.confirm.title": "Re-verify all due accounts",
-  "tasafPayment.verificationResults.recheckBatch.confirm.message": "Send every account matching the current filters ({filters}) that is due its check before first payment to {system}? Of the {count} in the list, accounts already paid, on a paylist or already re-verified are skipped; \"Show payload\" gives the exact number. They leave the paylist until {system} answers.",
+  "tasafPayment.verificationResults.recheckBatch.confirm.message": "Send every account matching the current filters ({filters}) that is due its check before first payment to {system}? Of the {count} in the list, accounts already paid, on a paylist or already re-verified are skipped. They leave the paylist until {system} answers.",
   "tasafPayment.preAudit.reason.FIRST_PAYMENT_CHECK_DUE": "Not re-verified before first payment — use Re-verify on the Verification Success tab",
   "tasafPayment.payloadPreview.title": "GovESB payload preview",
   "tasafPayment.payloadPreview.help": "Preview only: nothing is sent. Showing the first {rows} rows per message.",

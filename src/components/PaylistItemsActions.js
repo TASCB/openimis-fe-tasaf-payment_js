@@ -19,7 +19,7 @@ export default function PaylistItemsActions() {
   const ctx = useContext(PaylistActionsContext);
   if (!ctx) return null;
   const {
-    t, canSearch, canExport, onMusePreview, onExport, onExportItems, exportingItems,
+    t, canSearch, canMusePreview, canExport, onMusePreview, onExport, onExportItems, exportingItems,
     approve, submit, submitting,
   } = ctx;
 
@@ -41,7 +41,7 @@ export default function PaylistItemsActions() {
 
   return (
     <div className={classes.row}>
-      {canSearch && <Button color="primary" onClick={onMusePreview}>{t('button.musePreview')}</Button>}
+      {canMusePreview && <Button color="primary" onClick={onMusePreview}>{t('button.musePreview')}</Button>}
       {canSearch && (
         <Button color="primary" disabled={!canExport} onClick={onExport}>{t('button.exportPaylistPdf')}</Button>
       )}

@@ -25,6 +25,7 @@ import {
 import {
   MODULE_NAME,
   RIGHT_RUN_VERIFICATION,
+  RIGHT_MUSE_SETTINGS_SEARCH,
   RIGHT_APPROVE_ACCOUNTS,
   RIGHT_ACCOUNT_CORRECTION,
   ROUTE_REF_ACCOUNT_CORRECTION,
@@ -361,6 +362,7 @@ function VerificationResultsPage({
   };
 
   const canVerify = rights.includes(RIGHT_RUN_VERIFICATION);
+  const canSeePayload = canVerify && rights.includes(RIGHT_MUSE_SETTINGS_SEARCH);
   const canDecide = rights.includes(RIGHT_APPROVE_ACCOUNTS);
   const withStatus = (selection, status) => selection.filter((a) => a.verificationStatus === status);
   const actOnSelection = (type, selection) => {
@@ -407,7 +409,7 @@ function VerificationResultsPage({
       label: formatMessage('button.showPayload'),
       icon: <CodeIcon />,
       onClick: () => { fetchVerificationPreview(batchFilters, PAYLOAD_SAMPLE_ROWS); setShowPayload(true); },
-      authorized: canVerify && hasBatchFilter,
+      authorized: canSeePayload && hasBatchFilter,
     },
     {
       label: formatMessageWithValues('button.verifyAllMatching', { count: paymentAccountsTotalCount ?? 0 }),
@@ -425,7 +427,7 @@ function VerificationResultsPage({
         fetchVerificationPreview({ ...batchFilters, beforeFirstPayment: true }, PAYLOAD_SAMPLE_ROWS);
         setShowPayload(true);
       },
-      authorized: canVerify && hasBatchFilter,
+      authorized: canSeePayload && hasBatchFilter,
     },
     {
       label: formatMessage('button.recheckAllMatching'),

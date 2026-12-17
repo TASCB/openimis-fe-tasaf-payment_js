@@ -30,6 +30,7 @@ import {
   RIGHT_APPROVE_PAYLIST,
   RIGHT_SUBMIT_PAYLIST,
   RIGHT_PAYLIST_SEARCH,
+  RIGHT_MUSE_SETTINGS_SEARCH,
   DEFAULT_PAGE_SIZE,
   ROWS_PER_PAGE_OPTIONS,
   PAYLIST_STATUS,
@@ -294,6 +295,7 @@ function PaylistDetailPage({
   const actionsContext = {
     t: formatMessage,
     canSearch: rights.includes(RIGHT_PAYLIST_SEARCH),
+    canMusePreview: rights.includes(RIGHT_MUSE_SETTINGS_SEARCH),
     canExport: !fetchingPaylistExport && !!paylist,
     onMusePreview: () => { fetchMusePaylistPreview(paylistUuid, 20); setShowMusePreview(true); },
     onExport: handleExportPdf,
@@ -448,6 +450,7 @@ function PaylistDetailPage({
         <MuseLogPanel
           t={formatMessage}
           rows={paylistMuseLog}
+          canSeeBody={rights.includes(RIGHT_MUSE_SETTINGS_SEARCH)}
           fetching={fetchingPaylistMuseLog}
           onRefresh={() => fetchPaylistMuseLog(paylistUuid)}
         />
