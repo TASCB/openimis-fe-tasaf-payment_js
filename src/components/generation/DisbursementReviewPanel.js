@@ -15,6 +15,10 @@ import GenerationChannelTable from './GenerationChannelTable';
 
 const DISBURSEMENT_MODEL = 'tasaf_payment.disbursement';
 const isDisbursement = (request) => request?.entityModel === DISBURSEMENT_MODEL && !!request?.objectId;
+// The flow's last step: approving it releases the batches (be tasaf_payment RELEASE_STEP).
+const atRelease = (request) => request?.status === 'PENDING' && (request?.steps || []).some(
+  (s) => s.order === request.currentStepOrder && s.code === 'RELEASE',
+);
 
 const useStyles = makeStyles((theme) => ({
   paper: { ...theme.paper.paper, margin: 0, marginBottom: theme.spacing(2) },
@@ -86,6 +90,9 @@ export function DisbursementSummaryCard({ request, fill = false }) {
         <ProgressOrError progress={fetching} error={error ? formatMessage('disbursement.review.failed') : null} />
         {!fetching && !error && !report && (
           <Typography variant="body2" color="textSecondary">{formatMessage('disbursement.review.missing')}</Typography>
+        )}
+        {!!report && atRelease(request) && (
+          <Typography variant="body2" paragraph>{formatMessage('disbursement.review.releaseNote')}</Typography>
         )}
         {!!report && (
           <Grid container spacing={2}>

@@ -1270,6 +1270,7 @@
   "tasafPayment.generation.col.totalSent": "Total to send",
   "tasafPayment.generation.generate.channel": "{count, plural, one {# payment} other {# payments}}, {fsps, plural, one {# FSP} other {# FSPs}}",
   "tasafPayment.disbursement.review.title": "Payment to approve",
+  "tasafPayment.disbursement.review.releaseNote": "Approving releases these batches to the E-Payment Officer. Payees no longer eligible are dropped, never replaced.",
   "tasafPayment.disbursement.review.download": "Download payees",
   "tasafPayment.disbursement.review.code": "Disbursement",
   "tasafPayment.disbursement.review.payroll": "Payroll",
