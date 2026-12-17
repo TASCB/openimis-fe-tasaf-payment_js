@@ -36,6 +36,7 @@ import ReturnedPaymentDialog from '../components/ReturnedPaymentDialog';
 import UnappliedMuseDialog from '../components/UnappliedMuseDialog';
 import UnappliedBulkDialog from '../components/UnappliedBulkDialog';
 import StatusChip from '../components/StatusChip';
+import useSelectionBullet from '../components/useSelectionBullet';
 import { mutationErrorText } from '../utils/errors';
 
 const parseList = (raw) => {
@@ -97,6 +98,7 @@ function UnappliedPaymentsPage({
   const [lastParams, setLastParams] = useState([]);
   const [overdue, setOverdue] = useState(null);
   const [actionsMenu, setActionsMenu] = useState(null);
+  const { withBullet, searcherProps: bulletProps } = useSelectionBullet();
   const canView = rights.includes(RIGHT_RETURN_FEEDBACK);
 
   useEffect(() => {
@@ -199,6 +201,8 @@ function UnappliedPaymentsPage({
     ),
   ];
 
+  const [bulletHeaders, bulletFormatters] = withBullet(headers, itemFormatters);
+
   return (
     <div className={`${classes.page} ${classes.downloadFirst}`}>
       <Helmet title={formatMessage('returned.page.title')} />
@@ -227,14 +231,15 @@ function UnappliedPaymentsPage({
             )}
           </>
         )}
-        headers={headers}
-        itemFormatters={itemFormatters}
+        headers={bulletHeaders}
+        itemFormatters={bulletFormatters}
         rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
         defaultPageSize={DEFAULT_PAGE_SIZE}
         defaultOrderBy={awaitingFirst ? 'dateUpdated' : '-dateUpdated'}
         rowIdentifier={(row) => row.id}
         onDoubleClick={(row) => setSelected(row)}
         withSelection="multiple"
+        {...bulletProps}
         actions={selectionActions}
         enableActionButtons
         searcherActions={searcherActions}
