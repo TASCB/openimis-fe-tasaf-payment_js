@@ -503,6 +503,7 @@ export const fetchWindowsToSign = (counts = true) => jsonQuery('windowsToSign', 
 export const fetchWindowSignoffSummary = (id) => jsonQuery('windowSignoffSummary', `(paymentCycleId: "${id}")`);
 export const fetchDisbursementsAwaitingRelease = () => jsonQuery('disbursementsAwaitingRelease');
 export const fetchDisbursementHoldOptions = (id) => jsonQuery('disbursementHoldOptions', `(disbursementId: "${id}")`);
+export const fetchDisbursementReturns = (id) => jsonQuery('disbursementReturns', `(disbursementId: "${id}")`);
 
 export function submitWindowForSignoff(paymentCycleId, clientMutationLabel) {
   const mutation = formatMutation('submitWindowForSignoff', `paymentCycleId: "${paymentCycleId}"`, clientMutationLabel);

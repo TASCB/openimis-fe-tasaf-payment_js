@@ -32,6 +32,7 @@ import SentReturnedReport from './components/reports/SentReturnedReport';
 import PaymentGenerationStepper from './components/generation/PaymentGenerationStepper';
 import { DisbursementSummaryCard, DisbursementTables } from './components/generation/DisbursementReviewPanel';
 import DisbursementHoldCard from './components/generation/DisbursementHoldCard';
+import DisbursementReturnsCard from './components/generation/DisbursementReturnsCard';
 import PaylistItemsActions, { PAYLIST_ITEMS_ACTIONS_KEY } from './components/PaylistItemsActions';
 import {
   DashboardTabLabel, VerificationTabLabel, PreAuditTabLabel,
@@ -139,7 +140,7 @@ const DEFAULT_CONFIG = {
   ],
   [PAYLIST_ITEMS_ACTIONS_KEY]: [PaylistItemsActions],
   'approval.RequestSummary': [DisbursementSummaryCard],
-  'approval.RequestDetail': [DisbursementHoldCard, DisbursementTables],
+  'approval.RequestDetail': [DisbursementReturnsCard, DisbursementHoldCard, DisbursementTables],
   'invoice.MainMenu': [
     {
       text: <FormattedMessage module="tasafPayment" id="reportTab.payment" />,
