@@ -27,7 +27,7 @@ const useStyles = makeStyles((theme) => ({
 
 const money = (v) => `TZS ${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
-// The Internal Auditor or the DFA, at their step, holds named districts or households out of a disbursement.
+// The DIA or the DFA, at their step, holds named districts or households out of a disbursement.
 export default function DisbursementHoldCard({ request }) {
   const classes = useStyles();
   const dispatch = useDispatch();
