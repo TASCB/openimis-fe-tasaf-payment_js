@@ -24,6 +24,7 @@ import {
   VERIFICATION_STATUS, PAYLIST_STATUS, PAYLIST_IN_FLIGHT, WS_TAB_VERIFICATION, WS_TAB_PAYLISTS,
 } from '../constants';
 import { fetchDashboardCounts } from '../actions';
+import DashboardMoney from '../components/DashboardMoney';
 import {
   DashboardHeader, StatCard, SectionCard, PipelineFlow,
 } from '@openimis/fe-tasaf_common';
@@ -135,6 +136,10 @@ function PaymentDashboardPage({
           </Grid>
         ))}
       </Grid>
+
+      <Box mt={3}>
+        <DashboardMoney />
+      </Box>
 
       <Box mt={3}>
         <SectionCard

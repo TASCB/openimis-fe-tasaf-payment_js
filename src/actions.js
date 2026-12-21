@@ -1182,6 +1182,10 @@ export function fetchGenerationSummary(filters, options) {
   return areaReport('paymentGenerationSummary', areaReportArgs(filters, options));
 }
 
+export function fetchDashboardMoney(paymentCycleId) {
+  return areaReport('paymentDashboardMoney', paymentCycleId ? `paymentCycleId: "${paymentCycleId}"` : '');
+}
+
 export function fetchReconciliationByArea(filters, options) {
   return areaReport('paymentReconciliationByArea', areaReportArgs(filters, options));
 }
