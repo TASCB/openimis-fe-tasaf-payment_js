@@ -164,7 +164,7 @@ function AuditReport({ kind }) {
 
 const report = (kind) => function AuditReportOf() { return <AuditReport kind={kind} />; };
 
-export const AUDIT_REPORTS = ['auditTrail', 'approvals', 'closure', 'outstanding', 'accountChanges', 'rightsRoles']
+export const AUDIT_REPORTS = ['auditTrail', 'approvals', 'closure', 'outstanding', 'rightsRoles']
   .map((kind) => ({ key: kind, label: `auditReport.${kind}`, component: report(kind) }));
 
 export default AuditReport;
