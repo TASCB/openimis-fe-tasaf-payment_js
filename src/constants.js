@@ -11,6 +11,8 @@ export const RIGHT_ACCOUNT_CHECK     = 270104;
 // Entity 22: Pre-audit. Viewing is separate from running so an auditor can read the
 // eligibility gate without being able to operate it.
 export const RIGHT_PRE_AUDIT_SEARCH  = 270202;
+export const RIGHT_PRE_AUDIT_SEND    = 270203;
+export const RIGHT_PRE_AUDIT_ANSWER  = 270204;
 export const RIGHT_RUN_PRE_AUDIT     = 270201;
 // Entity 23: Paylist
 export const RIGHT_PAYLIST_SEARCH    = 270301;
@@ -173,6 +175,8 @@ export const PRE_AUDIT_TAB_OVERVIEW = 'overview';
 export const PRE_AUDIT_TAB_ACCOUNTS = 'accounts';
 export const PRE_AUDIT_TAB_COMPLIANCE = 'compliance';
 export const PRE_AUDIT_TAB_DUPLICATES = 'duplicates';
+export const PRE_AUDIT_TAB_EXCEPTIONS = 'exceptions';
+export const PRE_AUDIT_TAB_DATA_UPDATES = 'dataUpdates';
 
 export const TASAF_WORKSPACE_TABS_LABEL_CONTRIBUTION_KEY = 'tasafPayment.WorkspaceTabPanel.label';
 export const TASAF_WORKSPACE_TABS_PANEL_CONTRIBUTION_KEY = 'tasafPayment.WorkspaceTabPanel.panel';

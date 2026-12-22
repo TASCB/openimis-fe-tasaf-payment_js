@@ -19,6 +19,7 @@ import {
   clearConfirm,
   journalize,
   PublishedComponent,
+  useGraphqlQuery,
 } from '@openimis/fe-core';
 
 import {
@@ -32,6 +33,8 @@ import {
   PRE_AUDIT_TAB_ACCOUNTS,
   PRE_AUDIT_TAB_COMPLIANCE,
   PRE_AUDIT_TAB_DUPLICATES,
+  PRE_AUDIT_TAB_EXCEPTIONS,
+  PRE_AUDIT_TAB_DATA_UPDATES,
 } from '../constants';
 import { fetchPaymentAccounts, runPreAudit, runBatchPreAudit } from '../actions';
 import PaymentAccountFilter from '../components/PaymentAccountFilter';
@@ -39,6 +42,8 @@ import PaaLocationFilter from '../components/PaaLocationFilter';
 import PreAuditOverview from '../components/preAudit/PreAuditOverview';
 import PreAuditCompliance from '../components/preAudit/PreAuditCompliance';
 import PreAuditDuplicates from '../components/preAudit/PreAuditDuplicates';
+import PreAuditExceptions from '../components/preAudit/PreAuditExceptions';
+import PreAuditDataUpdates from '../components/preAudit/PreAuditDataUpdates';
 import { FilterExtrasProvider, withFilterExtras } from '../utils/filterExtras';
 import { BULLET_COLUMN, defaultPageStyles } from '../utils/styles';
 import { locationPk } from '../utils/location';
@@ -111,7 +116,18 @@ function PreAuditPage({
   const windowLocationId = locationPk(windowLocation);
   const windowId = cycleUuid(paymentWindow);
   const batchScope = [windowId && (paymentWindow.code || paymentWindow.name), location?.name].filter(Boolean).join(' · ');
-  const [activeTab, setActiveTab] = useState(PRE_AUDIT_TAB_OVERVIEW);
+  const asked = new URLSearchParams(history.location.search);
+  const askedWindow = /^[0-9a-f-]{36}$/i.test(asked.get('window') || '') ? asked.get('window') : null;
+  const [activeTab, setActiveTab] = useState(asked.get('preAudit') || PRE_AUDIT_TAB_OVERVIEW);
+  const { data: askedCycle } = useGraphqlQuery(
+    `{ paymentCycle(id: "${askedWindow}") { edges { node { id code startDate endDate } } } }`,
+    {},
+    { skip: !askedWindow || !!paymentWindow },
+  );
+  useEffect(() => {
+    const node = askedCycle?.paymentCycle?.edges?.[0]?.node;
+    if (node && !paymentWindow) setPaymentWindow(node);
+  }, [askedCycle]);
   const isSelected = (tab) => tab === activeTab;
   const tabStyle = (tab) => (isSelected(tab) ? classes.selectedTab : classes.unselectedTab);
   const onTabChange = (_, tab) => setActiveTab(tab);
@@ -278,6 +294,20 @@ function PreAuditPage({
             value={PRE_AUDIT_TAB_DUPLICATES}
             label={formatMessage('preAudit.tab.duplicates')}
           />
+          <Tab
+            onChange={onTabChange}
+            className={tabStyle(PRE_AUDIT_TAB_DATA_UPDATES)}
+            selected={isSelected(PRE_AUDIT_TAB_DATA_UPDATES)}
+            value={PRE_AUDIT_TAB_DATA_UPDATES}
+            label={formatMessage('preAudit.tab.dataUpdates')}
+          />
+          <Tab
+            onChange={onTabChange}
+            className={tabStyle(PRE_AUDIT_TAB_EXCEPTIONS)}
+            selected={isSelected(PRE_AUDIT_TAB_EXCEPTIONS)}
+            value={PRE_AUDIT_TAB_EXCEPTIONS}
+            label={formatMessage('preAudit.tab.exceptions')}
+          />
         </Grid>
         <PublishedComponent
           pubRef="policyHolder.TabPanel"
@@ -302,6 +332,22 @@ function PreAuditPage({
           value={activeTab}
         >
           {isSelected(PRE_AUDIT_TAB_DUPLICATES) && <PreAuditDuplicates paymentWindow={paymentWindow} locationId={windowLocationId} />}
+        </PublishedComponent>
+        <PublishedComponent
+          pubRef="policyHolder.TabPanel"
+          module={MODULE_NAME}
+          index={PRE_AUDIT_TAB_DATA_UPDATES}
+          value={activeTab}
+        >
+          {isSelected(PRE_AUDIT_TAB_DATA_UPDATES) && <PreAuditDataUpdates paymentWindow={paymentWindow} locationId={windowLocationId} />}
+        </PublishedComponent>
+        <PublishedComponent
+          pubRef="policyHolder.TabPanel"
+          module={MODULE_NAME}
+          index={PRE_AUDIT_TAB_EXCEPTIONS}
+          value={activeTab}
+        >
+          {isSelected(PRE_AUDIT_TAB_EXCEPTIONS) && <PreAuditExceptions paymentWindow={paymentWindow} />}
         </PublishedComponent>
       </Paper>
       <div hidden={!isSelected(PRE_AUDIT_TAB_ACCOUNTS)} className={classes.bullets}>

@@ -12,6 +12,7 @@ import {
 
 import { MODULE_NAME } from '../../constants';
 import PreAuditHousehold from './PreAuditHousehold';
+import useSendToPct from './useSendToPct';
 import { cycleUuid } from './cycleUuid';
 import {
   cardStyles, int, money, parseJson, useDebounced,
@@ -36,6 +37,15 @@ function PreAuditCompliance({ paymentWindow, locationId }) {
   const modulesManager = useModulesManager();
   const { formatMessage, formatMessageWithValues } = useTranslations(MODULE_NAME, modulesManager);
   const uuid = cycleUuid(paymentWindow);
+  const send = useSendToPct(uuid, (row) => ({
+    kind: row.status,
+    key: row.benefit_code || row.hhid,
+    detail: {
+      hhid: row.hhid, head: row.head, payroll: row.payroll, expected: row.expected, paid: row.paid,
+      variance: row.variance, reason: row.reason,
+    },
+    households: row.group_id ? [{ group_id: row.group_id, hhid: row.hhid }] : [],
+  }), (row) => row.benefit_id);
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   const searchTerm = useDebounced(search);
@@ -121,6 +131,35 @@ function PreAuditCompliance({ paymentWindow, locationId }) {
     { part: 'paid', amount: totals.paid, bold: true },
   ];
   const strong = (row, text) => (row.bold ? <span className={classes.bold}>{text}</span> : text);
+  const [findingHeaders, findingFormatters] = send.withSelection([
+    formatMessage('preAudit.compliance.col.hhid'),
+    formatMessage('preAudit.compliance.col.head'),
+    formatMessage('preAudit.compliance.col.payroll'),
+    formatMessage('preAudit.compliance.col.expected'),
+    formatMessage('preAudit.compliance.col.paid'),
+    formatMessage('preAudit.compliance.col.variance'),
+    formatMessage('preAudit.compliance.col.status'),
+    formatMessage('preAudit.compliance.col.reason'),
+  ], [
+    (row) => (row.group_id ? (
+      <Button
+        size="small"
+        color="primary"
+        className={classes.link}
+        onClick={(e) => { e.stopPropagation(); setHousehold(row.group_id); }}
+      >
+        {row.hhid || '-'}
+      </Button>
+    ) : (row.hhid || '-')),
+    (row) => row.head || '-',
+    (row) => row.payroll || '-',
+    (row) => money(row.expected),
+    (row) => money(row.paid),
+    (row) => money(row.variance),
+    (row) => formatMessage(`preAudit.compliance.status.${row.status}`),
+    (row) => (row.reason || '').split(',').filter(Boolean)
+      .map((r) => formatMessage(`preAudit.compliance.reason.${r}`)).join(', '),
+  ]);
 
   return (
     <>
@@ -204,6 +243,7 @@ function PreAuditCompliance({ paymentWindow, locationId }) {
             {formatMessage('preAudit.compliance.export')}
           </Button>
         </Grid>
+        <Grid item>{send.bar}</Grid>
         {(isLoading || refreshing) && <Grid item><CircularProgress size={24} /></Grid>}
         {exportFailed && (
           <Grid item><Typography className={classes.error}>{formatMessage('preAudit.compliance.exportFailed')}</Typography></Grid>
@@ -212,32 +252,8 @@ function PreAuditCompliance({ paymentWindow, locationId }) {
       <Paper>
         <Table
           module={MODULE_NAME}
-          headers={[
-            formatMessage('preAudit.compliance.col.hhid'),
-            formatMessage('preAudit.compliance.col.head'),
-            formatMessage('preAudit.compliance.col.payroll'),
-            formatMessage('preAudit.compliance.col.expected'),
-            formatMessage('preAudit.compliance.col.paid'),
-            formatMessage('preAudit.compliance.col.variance'),
-            formatMessage('preAudit.compliance.col.status'),
-            formatMessage('preAudit.compliance.col.reason'),
-          ]}
-          aligns={['left', 'left', 'left', 'right', 'right', 'right', 'left', 'left']}
-          itemFormatters={[
-            (row) => (row.group_id ? (
-              <Button size="small" color="primary" className={classes.link} onClick={() => setHousehold(row.group_id)}>
-                {row.hhid || '-'}
-              </Button>
-            ) : (row.hhid || '-')),
-            (row) => row.head || '-',
-            (row) => row.payroll || '-',
-            (row) => money(row.expected),
-            (row) => money(row.paid),
-            (row) => money(row.variance),
-            (row) => formatMessage(`preAudit.compliance.status.${row.status}`),
-            (row) => (row.reason || '').split(',').filter(Boolean)
-              .map((r) => formatMessage(`preAudit.compliance.reason.${r}`)).join(', '),
-          ]}
+          headers={findingHeaders}
+          itemFormatters={findingFormatters}
           items={report.findings || []}
           withPagination
           page={page}
@@ -247,6 +263,7 @@ function PreAuditCompliance({ paymentWindow, locationId }) {
           onChangePage={(e, p) => setPage(p)}
           onChangeRowsPerPage={(size) => { setPageSize(size); setPage(0); }}
           onDoubleClick={(row) => row.group_id && setHousehold(row.group_id)}
+          {...send.tableProps}
         />
       </Paper>
       <Typography variant="caption" className={classes.note}>
@@ -255,6 +272,7 @@ function PreAuditCompliance({ paymentWindow, locationId }) {
       {household && (
         <PreAuditHousehold paymentWindow={paymentWindow} groupId={household} onClose={() => setHousehold(null)} />
       )}
+      {send.dialog}
     </>
   );
 }

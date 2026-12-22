@@ -12,6 +12,7 @@ import {
 
 import { MODULE_NAME } from '../../constants';
 import PreAuditHousehold from './PreAuditHousehold';
+import useSendToPct from './useSendToPct';
 import { cycleUuid } from './cycleUuid';
 import {
   cardStyles, int, money, parseJson, useDebounced,
@@ -28,6 +29,16 @@ function PreAuditDuplicates({ paymentWindow, locationId }) {
   const modulesManager = useModulesManager();
   const { formatMessage, formatMessageWithValues } = useTranslations(MODULE_NAME, modulesManager);
   const uuid = cycleUuid(paymentWindow);
+  const send = useSendToPct(uuid, (row) => {
+    const households = {};
+    (row.rows || []).forEach((r) => { if (r.group_id) households[r.group_id] = r.hhid; });
+    return {
+      kind: row.kind,
+      key: row.key,
+      detail: { households: row.households, payments: row.payments, amount: row.amount },
+      households: Object.entries(households).map(([groupId, hhid]) => ({ group_id: groupId, hhid })),
+    };
+  }, (row) => `${row.kind}:${row.key}`);
   const [kind, setKind] = useState('');
   const [search, setSearch] = useState('');
   const searchTerm = useDebounced(search);
@@ -72,6 +83,29 @@ function PreAuditDuplicates({ paymentWindow, locationId }) {
   };
 
   const kindLabel = (k) => formatMessage(`preAudit.duplicates.kind.${k}`);
+
+  const [groupHeaders, groupFormatters] = send.withSelection([
+    formatMessage('preAudit.duplicates.col.kind'),
+    formatMessage('preAudit.duplicates.col.match'),
+    formatMessage('preAudit.duplicates.col.households'),
+    formatMessage('preAudit.duplicates.col.payments'),
+    formatMessage('preAudit.duplicates.col.amount'),
+  ], [
+    (row) => kindLabel(row.kind),
+    (row) => (
+      <Button
+        size="small"
+        color="primary"
+        className={classes.link}
+        onClick={(e) => { e.stopPropagation(); setOpened(row); }}
+      >
+        {row.key}
+      </Button>
+    ),
+    (row) => int(row.households),
+    (row) => int(row.payments),
+    (row) => money(row.amount),
+  ]);
 
   return (
     <>
@@ -124,30 +158,14 @@ function PreAuditDuplicates({ paymentWindow, locationId }) {
             {formatMessage('preAudit.refresh')}
           </Button>
         </Grid>
+        <Grid item>{send.bar}</Grid>
         {(isLoading || refreshing) && <Grid item><CircularProgress size={24} /></Grid>}
       </Grid>
       <Paper>
         <Table
           module={MODULE_NAME}
-          headers={[
-            formatMessage('preAudit.duplicates.col.kind'),
-            formatMessage('preAudit.duplicates.col.match'),
-            formatMessage('preAudit.duplicates.col.households'),
-            formatMessage('preAudit.duplicates.col.payments'),
-            formatMessage('preAudit.duplicates.col.amount'),
-          ]}
-          aligns={['left', 'left', 'right', 'right', 'right']}
-          itemFormatters={[
-            (row) => kindLabel(row.kind),
-            (row) => (
-              <Button size="small" color="primary" className={classes.link} onClick={() => setOpened(row)}>
-                {row.key}
-              </Button>
-            ),
-            (row) => int(row.households),
-            (row) => int(row.payments),
-            (row) => money(row.amount),
-          ]}
+          headers={groupHeaders}
+          itemFormatters={groupFormatters}
           items={report.groups || []}
           withPagination
           page={page}
@@ -157,6 +175,7 @@ function PreAuditDuplicates({ paymentWindow, locationId }) {
           onChangePage={(e, p) => setPage(p)}
           onChangeRowsPerPage={(size) => { setPageSize(size); setPage(0); }}
           onDoubleClick={(row) => setOpened(row)}
+          {...send.tableProps}
         />
       </Paper>
       <Typography variant="caption" className={classes.note}>
@@ -202,6 +221,7 @@ function PreAuditDuplicates({ paymentWindow, locationId }) {
       {household && (
         <PreAuditHousehold paymentWindow={paymentWindow} groupId={household} onClose={() => setHousehold(null)} />
       )}
+      {send.dialog}
     </>
   );
 }
