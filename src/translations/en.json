@@ -486,6 +486,8 @@
   "tasafPayment.filter.verificationStatus": "Status",
   "tasafPayment.filter.preAuditStatus": "Pre-Audit Status",
   "tasafPayment.filter.batchType": "Batch Type",
+  "tasafPayment.filter.batchType.UNAPPLIED_BANK": "Unapplied - Bank",
+  "tasafPayment.filter.batchType.UNAPPLIED_MNO": "Unapplied - Mobile",
   "tasafPayment.filter.paylistStatus": "Paylist Status",
   "tasafPayment.filter.museBatchReference": "MUSE Batch Ref",
   "tasafPayment.filter.hhid": "HHID",

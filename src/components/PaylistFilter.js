@@ -33,7 +33,16 @@ function PaylistFilter({ classes, filters, onChangeFilters }) {
   const batchTypeOptions = [
     { value: null, label: formatMessage('tooltip.any') },
     ...BATCH_TYPE_LIST.map((t) => ({ value: t, label: formatMessage(`paylist.batchType.${t}`) })),
+    ...BATCH_TYPE_LIST.map((t) => ({
+      value: `UNAPPLIED_${t}`, label: formatMessage(`filter.batchType.UNAPPLIED_${t}`),
+    })),
   ];
+  const batchTypeFilter = (val) => {
+    if (!val) return '';
+    const unapplied = val.startsWith('UNAPPLIED_');
+    const channel = unapplied ? val.slice('UNAPPLIED_'.length) : val;
+    return `batchType: ${channel}, paymentType: ${unapplied ? 'UNAPPLIED' : 'PAYMENT'}`;
+  };
 
   const statusOptions = [
     { value: null, label: formatMessage('tooltip.any') },
@@ -49,7 +58,7 @@ function PaylistFilter({ classes, filters, onChangeFilters }) {
           options={batchTypeOptions}
           value={filterValue('batchType')}
           onChange={(val) => onChangeFilters([
-            { id: 'batchType', value: val, filter: val ? `batchType: ${val}` : '' },
+            { id: 'batchType', value: val, filter: batchTypeFilter(val) },
           ])}
         />
       </Grid>
